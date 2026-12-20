@@ -1,13 +1,16 @@
 "use strict";
 (()=>{
- const q=s=>document.querySelector(s),api=window.SilverAPI,tracking=window.SilverTracking,bugs=window.SilverBugs;
+ const q=s=>document.querySelector(s),api=window.SilverAPI,tracking=window.SilverTracking,bugs=window.SilverBugs,A=window.SilverApplications;
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
  let session=null,rows=[],page="overview",filter="All",offset=0,busy=false,expiryTimer,epoch=0,hasMore=false,loaded=false,stale=false;
  let bugRows=[],bugOffset=0,bugMore=false,bugLoaded=false,bugBusy=false,bugStale=false;
+ let appRows=[],appOffset=0,appMore=false,appLoaded=false,appBusy=false,appStale=false,forms=[],formsOffset=0,formsMore=false,formsBusy=false,formSaving=false;
+ const allRows=()=>[...rows,...appRows.map(r=>({...r,kind:"Application",title:r.form_snapshot.title,message:r.staff_message,centre:r}))];
  const date=v=>{const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}):"Unknown date"};
  const notice=t=>q("#member-status").textContent=t;
  const pageInfo={
   overview:["Welcome to your dashboard","Keep track of your requests and the latest staff updates."],
+  apply:["Apply for a role","Choose an available application and submit it here."],
   applications:["My applications","View progress and past application decisions."],
   appeals:["My appeals","View progress and past appeal decisions."],
   all:["My requests","View all your application and appeal tracking records."],
@@ -19,6 +22,8 @@
  const requestsPage=()=>["applications","appeals","all","completed"].includes(page);
  function lock(state){busy=state;for(const id of ["#member-reload","#more-requests"])q(id).disabled=state}
  function leave(text){
+  appRows=[];appOffset=0;appMore=false;appLoaded=false;appBusy=false;appStale=false;forms=[];formsOffset=0;formsMore=false;formsBusy=false;formSaving=false;
+  for(const id of ["#application-forms","#application-form","#application-status"])q(id).replaceChildren();
   clearTimeout(expiryTimer);epoch++;session=null;rows=[];offset=0;hasMore=false;loaded=false;stale=false;page="overview";filter="All";
   for(const id of ["#my-requests","#request-preview","#recent-preview","#recent-updates"])q(id).replaceChildren();
   for(const id of ["#count-applications","#count-appeals","#count-completed","#count-updates"])q(id).textContent="—";
@@ -41,6 +46,7 @@
     const chip=make("span","mp-step"+(current?" current":""),s);if(current)chip.setAttribute("aria-current","step");flow.append(chip);
    }progress.append(flow);card.append(progress);
    if(r.message){const note=make("div","mp-note");note.append(make("strong","","Staff update"),make("p","",r.message));card.append(note)}
+   if(r.centre)card.append(A.answersView(r.centre));
    card.append(make("p","mp-date","Received: "+date(r.created_at)+" · Updated: "+date(r.updated_at)),make("p","uid","Reference: "+r.id));
   }else{
    card.append(make("p","mp-date","Updated "+date(r.updated_at)));
@@ -53,37 +59,38 @@
   top.append(stateChip(r),when);entry.append(top,make("h3","",r.title),make("p","",r.message||"Current status: "+r.status));return entry;
  }
  function emptyText(){
-  if(!loaded)return busy?"Loading your requests…":"Request data is unavailable. Use Refresh to try again.";
-  if(hasMore)return "No matching requests in the loaded records. Load older requests to check the rest.";
+  if(!loaded||!appLoaded)return busy||appBusy?"Loading your requests…":"Request data is unavailable. Use Refresh to try again.";
+  if(hasMore||appMore)return "No matching requests in the loaded records. Load older requests to check the rest.";
   return "No matching requests recorded.";
  }
  function render(){
   const terminal=r=>tracking.terminal(r.status),recent=r=>{const d=Date.parse(r.updated_at),now=Date.now();return Number.isFinite(d)&&d>=now-7*86400000&&d<=now};
+  const rows=allRows();
   const counts=[rows.filter(r=>r.kind==="Application"&&!terminal(r)).length,rows.filter(r=>r.kind==="Appeal"&&!terminal(r)).length,rows.filter(terminal).length,rows.filter(recent).length];
-  ["#count-applications","#count-appeals","#count-completed","#count-updates"].forEach((id,i)=>q(id).textContent=loaded?String(counts[i]):"—");
-  const countNote=q("#count-note");countNote.hidden=!loaded||(!hasMore&&!stale);countNote.textContent=stale?"Showing the last successfully loaded counts. Refresh to check for changes.":"Counts reflect "+rows.length+" loaded records. Load older requests for a fuller total.";
+  ["#count-applications","#count-appeals","#count-completed","#count-updates"].forEach((id,i)=>q(id).textContent=loaded&&appLoaded?String(counts[i]):"—");
+  const countNote=q("#count-note");countNote.hidden=loaded&&appLoaded&&!hasMore&&!appMore&&!stale&&!appStale;countNote.textContent=!loaded||!appLoaded?"Some request counts are unavailable until both sources load.":stale||appStale?"Showing the last successfully loaded counts. Refresh to check for changes.":"Counts reflect "+rows.length+" loaded records. Load older requests for a fuller total.";
   const sorted=[...rows].sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at));
   const preview=q("#request-preview"),updates=q("#recent-preview"),allUpdates=q("#recent-updates"),list=q("#my-requests");
   for(const el of [preview,updates,allUpdates,list])el.replaceChildren();
   for(const r of sorted.slice(0,3))preview.append(requestCard(r,true));
   for(const r of sorted.slice(0,3))updates.append(updateCard(r));
   for(const r of sorted)allUpdates.append(updateCard(r));
-  if(!preview.children.length)preview.append(make("p","mp-empty card",loaded&&!hasMore?"No requests yet. Share your portal ID privately with authorised staff handling your request.":emptyText()));
-  for(const el of [updates,allUpdates])if(!el.children.length)el.append(make("p","mp-empty",loaded&&!hasMore?"No request updates yet.":emptyText()));
+  if(!preview.children.length)preview.append(make("p","mp-empty card",loaded&&appLoaded&&!hasMore&&!appMore?"No requests yet. Share your portal ID privately with authorised staff handling your request.":emptyText()));
+  for(const el of [updates,allUpdates])if(!el.children.length)el.append(make("p","mp-empty",loaded&&appLoaded&&!hasMore&&!appMore?"No request updates yet.":emptyText()));
   const matches=sorted.filter(r=>
    (page!=="applications"||r.kind==="Application")&&(page!=="appeals"||r.kind==="Appeal")&&(page!=="completed"||terminal(r))&&
    (page==="completed"||filter==="All"||filter==="Active"&&!terminal(r)||filter==="Closed"&&terminal(r)));
   for(const r of matches)list.append(requestCard(r));
   if(!list.children.length)list.append(make("p","mp-empty card",emptyText()));
-  q("#more-requests").hidden=!hasMore||["account","bugs"].includes(page);
+  q("#more-requests").hidden=(!hasMore&&!appMore)||["account","bugs","apply"].includes(page);
   for(const b of document.querySelectorAll(".mp-filters button")){b.hidden=page==="completed";b.setAttribute("aria-pressed",String(b.dataset.filter===filter))}
  }
  function go(next,focus=true){
   if(!Object.hasOwn(pageInfo,next)||!session)return;
   page=next;filter="All";q("#page-title").textContent=pageInfo[page][0];q("#page-subtitle").textContent=pageInfo[page][1];
-  q("#overview-panel").hidden=page!=="overview";q("#requests-panel").hidden=!requestsPage();q("#updates-panel").hidden=page!=="updates";q("#account-panel").hidden=page!=="account";q("#bugs-panel").hidden=page!=="bugs";
+  q("#overview-panel").hidden=page!=="overview";q("#requests-panel").hidden=!requestsPage();q("#updates-panel").hidden=page!=="updates";q("#account-panel").hidden=page!=="account";q("#bugs-panel").hidden=page!=="bugs";q("#apply-panel").hidden=page!=="apply";
   for(const b of document.querySelectorAll(".mp-nav button")){if(b.dataset.page===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
-  render();renderBugs();if(page==="bugs"&&!bugLoaded&&!bugBusy)loadBugs(true);if(focus)q("#page-title").focus();
+  render();renderBugs();if(page==="apply"&&!forms.length&&!formsBusy)loadForms(true);if(page==="bugs"&&!bugLoaded&&!bugBusy)loadBugs(true);if(focus)q("#page-title").focus();
  }
  async function load(reset){
   if(!session||busy)return;const token=session.access_token,uid=session.user.id,run=epoch;lock(true);notice("Loading requests…");if(!loaded)render();
@@ -143,8 +150,42 @@
   }catch(e){if(run!==epoch)return;if(e.status===401){leave("Session expired. Sign in again.");return}bugNotice(e.message+" If submission was interrupted, refresh before retrying.")}
   finally{if(run===epoch)bugLock(false)}
  };
+ async function loadApplications(reset){
+  if(!session||appBusy)return;const run=epoch,uid=session.user.id,token=session.access_token;appBusy=true;render();
+  try{const next=await A.list(token,{uid,offset:reset?0:appOffset});if(run!==epoch)return;if(!Array.isArray(next)||next.some(r=>r.member_id!==uid))throw Error("Unexpected application data");
+   const merged=new Map((reset?[]:appRows).map(r=>[r.id,r]));next.forEach(r=>merged.set(r.id,r));appRows=[...merged.values()];appOffset=(reset?0:appOffset)+next.length;appMore=next.length===25;appLoaded=true;appStale=false;
+  }catch(e){if(run!==epoch)return;if(e.status===401){leave("Session expired. Sign in again.");return}appStale=appLoaded;notice("Could not load new applications. Use Refresh to try again.")}
+  finally{if(run===epoch){appBusy=false;render()}}
+ }
+ const appNotice=t=>q("#application-status").textContent=t;
+ function drawForms(){
+  const list=q("#application-forms");list.replaceChildren();for(const f of forms){
+   const card=make("article","card mp-request"),head=make("div","item-head");head.append(make("h2","",f.title),make("span","mp-state",f.state));card.append(head,make("p","",f.description));const b=make("button","primary",f.state==="Open"?"Start application":"Applications closed");b.disabled=f.state!=="Open";b.onclick=()=>openForm(f);card.append(b);list.append(card)
+  }if(!forms.length)list.append(make("p","hint","No application forms available."));q("#more-forms").hidden=!formsMore;
+ }
+ async function loadForms(reset){
+  if(!session||formsBusy)return;const run=epoch,token=session.access_token;formsBusy=true;q("#more-forms").disabled=true;appNotice("Loading application forms…");
+  try{const data=await A.listForms(token,{published:true,offset:reset?0:formsOffset});if(run!==epoch)return;if(!Array.isArray(data)||data.some(f=>!["Open","Closed"].includes(f.state)))throw Error("Unexpected forms");
+   forms=reset?data:[...forms,...data];formsOffset=(reset?0:formsOffset)+data.length;formsMore=data.length===25;drawForms();appNotice("");
+  }catch(e){if(run!==epoch)return;if(e.status===401){leave("Session expired. Sign in again.");return}appNotice("Could not load forms. Use Refresh to try again.")}
+  finally{if(run===epoch){formsBusy=false;q("#more-forms").disabled=false}}
+ }
+ q("#more-forms").onclick=()=>loadForms(false);
+ function openForm(f){
+  if(!session||formSaving)return;
+  const target=q("#application-form");if(target.children.length&&!confirm("Discard the current unsent form?"))return;
+  target.replaceChildren();const form=make("form","card mp-panel mp-application-form"),fields=[];
+  form.append(make("h2","",f.title),make("p","",f.description),make("p","hint","* Required. Do not include personal information. Maximum five submissions per 24 hours and one active application per form."));
+  for(const question of f.questions){const field=A.field(question,"apply");fields.push([question.id,field]);form.append(field.wrap)}
+  const submit=make("button","primary","Submit application"),cancel=make("button","","Cancel");submit.type="submit";cancel.type="button";cancel.onclick=()=>{if(!formSaving&&confirm("Discard this unsent form?"))target.replaceChildren()};form.append(submit,cancel);target.append(form);target.scrollIntoView({block:"start"});
+  form.onsubmit=async e=>{e.preventDefault();if(!session||formSaving)return;const run=epoch,uid=session.user.id,token=session.access_token,answers=Object.fromEntries(fields.map(([id,field])=>[id,field.value()]));formSaving=true;submit.disabled=true;cancel.disabled=true;appNotice("Submitting application…");
+   try{const r=await A.submit(token,f,answers);if(run!==epoch)return;if(r.member_id!==uid)throw Error("Submission could not be verified.");target.replaceChildren();appNotice("");appRows=[r,...appRows.filter(a=>a.id!==r.id)];await loadApplications(true);if(run!==epoch)return;go("applications");notice("Application submitted. Reference: "+r.id)}
+   catch(e){if(run!==epoch)return;if(e.status===401){leave("Session expired. Sign in again.");return}appNotice(e.message+" Your unsent answers are still here. Check My applications before retrying.");target.scrollIntoView({block:"start"})}
+   finally{if(run===epoch){formSaving=false;submit.disabled=false;cancel.disabled=false}}
+  };
+ }
  q("#discord-login").onclick=async()=>{q("#discord-login").disabled=true;q("#login-status").textContent="Opening Discord…";try{await tracking.login()}catch{q("#login-status").textContent="Unable to start Discord sign-in. Check the portal setup or try again.";q("#discord-login").disabled=false}};
- q("#member-reload").onclick=()=>Promise.all([...(page!=="bugs"?[load(true)]:[]),...(page==="bugs"||page==="overview"?[loadBugs(true)]:[])]);q("#more-requests").onclick=()=>load(false);
+ q("#member-reload").onclick=()=>Promise.all([...(page!=="bugs"?[load(true),loadApplications(true)]:[]),...(page==="apply"?[loadForms(true)]:[]),...(page==="bugs"||page==="overview"?[loadBugs(true)]:[])]);q("#more-requests").onclick=()=>Promise.all([...(hasMore?[load(false)]:[]),...(appMore?[loadApplications(false)]:[])]);
  document.querySelectorAll(".mp-nav button").forEach(b=>b.onclick=()=>go(b.dataset.page));
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  document.querySelectorAll(".mp-filters button").forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render()});
@@ -162,7 +203,7 @@
    const auth=await tracking.exchange(code);if(!auth?.access_token)throw Error("No session");const user=await api.user(auth.access_token);
    if(!tracking.uuid(user?.id)||!user.app_metadata?.providers?.includes("discord")&&user.app_metadata?.provider!=="discord")throw Error("Discord required");
    session={access_token:auth.access_token,user};q("#portal-id").textContent=user.id;q("#member-login").hidden=true;q("#member-dashboard").hidden=false;
-   expiryTimer=setTimeout(()=>leave("Session expired. Sign in again."),Math.max(1000,(Number(auth.expires_in)||3600)*1000-10000));go("overview",false);await Promise.all([load(true),loadBugs(true)]);
+   expiryTimer=setTimeout(()=>leave("Session expired. Sign in again."),Math.max(1000,(Number(auth.expires_in)||3600)*1000-10000));go("overview",false);await Promise.all([load(true),loadBugs(true),loadApplications(true)]);
   }catch{leave("Discord sign-in could not be verified. Try signing in again.")}
  })();
 })();

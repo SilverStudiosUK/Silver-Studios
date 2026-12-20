@@ -8,7 +8,7 @@ const ISSUE_IMPACTS=["Low","Medium","High","Critical"];
 const sections={
  serverStatus:{label:"Server status"},
  links:{label:"Website links",fields:[["roblox","Roblox game"],["discord","Discord invite"],["rules","Handbook"],["support","Support"],["appeals","Appeals"]]},
- careers:{label:"Applications",fields:[["name","Team"],["symbol","Icon / short label"],["description","Description","textarea"],["status","Status","select"],["url","Application link"]],defaults:{name:"New team",symbol:"S",description:"",status:"Closed",url:""}},
+ careers:{label:"Public careers links",fields:[["name","Team"],["symbol","Icon / short label"],["description","Description","textarea"],["status","Status","select"],["url","Application link"]],defaults:{name:"New team",symbol:"S",description:"",status:"Closed",url:""}},
  leadership:{label:"Leadership",fields:[["role","Rank"],["name","Public username"],["description","Responsibilities","textarea"]],defaults:{role:"New role",name:"To be announced",description:""}},
  rules:{label:"Community rules",fields:[["title","Rule title"],["detail","Rule details","textarea"]],defaults:{title:"New rule",detail:""}},
  updates:{label:"Announcements & updates",fields:[["tag","Category"],["title","Title"],["description","Message","textarea"],["date","Publication date"],["url","Optional link"]],defaults:{tag:"Announcements",title:"New update",description:"",date:"",url:""}},
@@ -17,9 +17,9 @@ const sections={
 };
 let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false,rank=null;
 const roleSections={Management:["serverStatus","careers","updates","roadmap","knownIssues"],Ownership:Object.keys(sections),Foundership:Object.keys(sections)};
-const specialTabs={tracking:"Member tracking",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
+const specialTabs={applicationForms:"Application builder",applicationReview:"Application reviews",tracking:"Member tracking",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
 const editable=()=>roleSections[rank]||[];
-const visibleTabs=()=>[...editable(),...(editable().length?["tracking","bugs"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity"]:[]),...(rank==="Foundership"?["staff"]:[])];
+const visibleTabs=()=>[...editable(),...(editable().length?["tracking","bugs","applicationReview"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity"]:[]),...(rank==="Foundership"?["staff","applicationForms"]:[])];
 const canPublish=()=>editable().includes(current);
 
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
@@ -39,6 +39,8 @@ function render(){
  tabs.forEach(key=>{const b=make("button","",sections[key]?.label||specialTabs[key]);b.type="button";b.setAttribute("aria-current",String(current===key));b.onclick=()=>{if(busy)return;current=key;render()};nav.append(b)});
  q("#publish").hidden=!canPublish();q("#publish").disabled=busy||!canPublish();
  const view=q("#editor");view.replaceChildren();
+ if(current==="applicationForms"){renderApplicationForms(view);return}
+ if(current==="applicationReview"){renderApplicationReview(view);return}
  if(current==="bugs"){renderBugReports(view);return}
  if(current==="tracking"){renderTracking(view);return}
  if(current==="staff"){renderStaff(view);return}
@@ -303,4 +305,59 @@ function renderBugReports(view){
  }
  filter.onchange=()=>{if(!busy)load(true)};reload.onclick=()=>{if(!busy)load(true)};more.onclick=()=>{if(!busy)load(false)};
  load(true);
+}
+
+function renderApplicationForms(view){
+ const A=window.SilverApplications,token=session.access_token;
+ view.append(make("h2","","Application builder"),make("p","hint","Foundership only. Create forms for community roles. Ask only role-relevant questions; never request real names, contact details, passwords or private information. Up to 100 questions per form. Existing submissions retain their original questions."));
+ const menu=make("div","card"),list=make("div"),editor=make("div"),newBtn=make("button","primary","Create application form"),more=make("button","","Load more forms");more.hidden=true;menu.append(newBtn,list,more);view.append(menu,editor);
+ let records=[],offset=0,f=null,changed=false,loading=false;
+ const active=()=>view.isConnected&&session?.access_token===token&&current==="applicationForms"&&rank==="Foundership";
+ const btn=(label,fn,cls="")=>{const b=make("button",cls,label);b.type="button";b.onclick=fn;return b};
+ const select=(values,value)=>{const s=make("select");for(const [v,l] of values){const o=make("option","",l);o.value=v;s.append(o)}s.value=value;return s};
+ function choose(record){if(changed&&!confirm("Discard unsaved form changes?"))return;f=copy(record);changed=false;draw()}
+ function drawList(){list.replaceChildren();if(!records.length)list.append(make("p","hint","No forms yet."));for(const r of records){const row=make("div","item-head");row.append(make("p","",r.title+" · "+r.state+" · v"+r.version),btn("Edit",()=>choose(r)));list.append(row)}}
+ async function load(reset){if(loading)return;loading=true;more.disabled=true;try{const data=await A.listForms(token,{offset:reset?0:offset});if(!active())return;records=reset?data:[...records,...data];offset=(reset?0:offset)+data.length;more.hidden=data.length<25;drawList()}catch(e){if(active())message(e.message)}finally{loading=false;more.disabled=false}}
+ newBtn.onclick=()=>choose({title:"",description:"",state:"Draft",questions:[]});more.onclick=()=>load(false);
+ function draw(){
+  editor.replaceChildren();if(!f)return;
+  const form=make("form","card"),title=make("input"),desc=make("textarea"),state=select(A.states.map(v=>[v,v]),f.state);
+  const put=(parent,label,input,handler)=>{const lab=make("label","",label);lab.append(input);parent.append(lab);input.addEventListener("input",()=>{handler(input.value);changed=true})};
+  title.required=true;title.minLength=3;title.maxLength=100;title.value=f.title;desc.maxLength=1500;desc.value=f.description;
+  form.append(make("h2","",f.id?"Edit form":"New application form"),make("p","hint","Save this form separately. Draft and archived forms are hidden from members. Closed forms are visible but cannot accept applications. Switching tabs discards unsaved edits."));
+  put(form,"Application title",title,v=>f.title=v);put(form,"Description / requirements",desc,v=>f.description=v);put(form,"Availability",state,v=>f.state=v);
+  for(const [i,question] of f.questions.entries()){
+   const card=make("div","card"),head=make("div","item-head"),actions=make("div","actions"),label=make("textarea"),type=select(Object.entries(A.types),question.type),req=make("input");
+   const move=(delta)=>{const j=i+delta;if(j<0||j>=f.questions.length)return;[f.questions[i],f.questions[j]]=[f.questions[j],f.questions[i]];changed=true;draw()};
+   const up=btn("↑",()=>move(-1)),down=btn("↓",()=>move(1));up.disabled=i===0;down.disabled=i===f.questions.length-1;up.setAttribute("aria-label","Move question up");down.setAttribute("aria-label","Move question down");
+   actions.append(up,down,btn("Remove",()=>{f.questions.splice(i,1);changed=true;draw()}));head.append(make("h3","","Question "+(i+1)),actions);card.append(head);
+   label.value=question.label;label.required=true;label.maxLength=250;put(card,"Question",label,v=>question.label=v);
+   const typelab=make("label","","Answer type");typelab.append(type);card.append(typelab);type.onchange=()=>{question.type=type.value;changed=true;draw()};
+   req.type="checkbox";req.checked=question.required;req.style.width="auto";const reqLab=make("label","","Required ");reqLab.append(req);req.onchange=()=>{question.required=req.checked;changed=true};card.append(reqLab);
+   if(["choice","dropdown"].includes(question.type)){const opts=make("textarea");opts.value=question.options.join("\n");opts.maxLength=3020;put(card,"Options (one per line)",opts,v=>question.options=v.split("\n"))}
+   form.append(card);
+  }
+  const add=btn("Add question",()=>{if(f.questions.length>=100)return;f.questions.push({id:crypto.randomUUID(),label:"",type:"short",required:true,options:[]});changed=true;draw()});add.disabled=f.questions.length>=100;
+  const preview=make("div"),previewBtn=btn("Preview",()=>{try{const cleaned=A.cleanForm(f);preview.replaceChildren(make("h3","","Member preview"));for(const question of cleaned.questions)preview.append(A.field(question,"preview").wrap);preview.querySelectorAll("input,textarea,select").forEach(e=>e.disabled=true)}catch(e){message(e.message)}});
+  const save=make("button","primary","Save application form");save.type="submit";form.append(add,previewBtn,preview,save);editor.append(form);
+  form.onsubmit=async e=>{e.preventDefault();if(!active()||busy)return;try{A.cleanForm(f)}catch(e){message(e.message);return}if(!confirm("Save this form as "+f.state+"?"))return;setBusy(true);try{f=await A.saveForm(token,f);if(!active())return;changed=false;message("Application form saved.",true);draw();await load(true)}catch(e){message(e.message)}finally{setBusy(false)}};
+ }
+ load(true);
+}
+
+function renderApplicationReview(view){
+ const A=window.SilverApplications,token=session.access_token,filter=make("select"),list=make("div"),more=make("button","","Load more submissions");
+ const active=()=>view.isConnected&&session?.access_token===token&&current==="applicationReview"&&["Management","Ownership","Foundership"].includes(rank);
+ view.append(make("h2","","Application reviews"),make("p","hint","Private applications submitted through the Members Portal. Update the applicant-visible status and feedback. Existing manual application and appeal tracking remains in Member tracking."));
+ for(const v of ["Active","All",...A.statuses]){const o=make("option","",v);o.value=v;filter.append(o)}filter.setAttribute("aria-label","Filter applications");view.append(filter,list,more);
+ let offset=0,running=0;more.hidden=true;
+ function card(r){
+  const el=make("article","card"),head=make("div","item-head");head.append(make("h3","",r.form_snapshot.title),make("span","rank-pill",r.status));el.append(head,make("p","uid","Member portal ID: "+r.member_id),make("p","hint","Submitted: "+formatDate(r.created_at)+" · Form version "+r.form_version),make("p","uid","Reference: "+r.id),A.answersView(r));
+  const form=make("form"),status=make("select"),feedback=make("textarea"),sl=make("label","","Status"),fl=make("label","","Feedback visible to applicant"),save=make("button","primary","Save application update");
+  for(const v of A.statuses){const o=make("option","",v);o.value=v;status.append(o)}status.value=r.status;feedback.maxLength=500;feedback.value=r.staff_message;sl.append(status);fl.append(feedback);save.type="submit";form.append(sl,fl,save);el.append(form);
+  form.onsubmit=async e=>{e.preventDefault();if(busy||!active())return;setBusy(true);try{const updated=await A.review(token,r,status.value,feedback.value);if(active()){el.replaceWith(card(updated));message("Application updated.",true)}}catch(e){message(e.message)}finally{setBusy(false)}};
+  return el;
+ }
+ async function load(reset){const run=++running;more.disabled=true;if(reset){offset=0;list.replaceChildren(make("p","hint","Loading applications…"))}try{const data=await A.list(token,{status:filter.value,offset});if(!active()||run!==running)return;if(reset)list.replaceChildren();data.forEach(r=>list.append(card(r)));if(!list.children.length)list.append(make("p","hint","No matching applications."));offset+=data.length;more.hidden=data.length<25}catch(e){if(active()&&run===running){if(reset)list.replaceChildren();message(e.message)}}finally{if(run===running)more.disabled=false}}
+ filter.onchange=()=>load(true);more.onclick=()=>load(false);load(true);
 }

@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <title>Silver Studios | Members Portal</title>
-<link rel="stylesheet" href="admin.css?v=4"><link rel="stylesheet" href="members.css?v=3">
-<script src="backend-config.js" defer></script><script src="backend.js?v=4" defer></script><script src="member-tracking.js?v=1" defer></script><script src="bug-reports.js?v=1" defer></script><script src="members.js?v=3" defer></script>
+<link rel="stylesheet" href="admin.css?v=4"><link rel="stylesheet" href="members.css?v=4">
+<script src="backend-config.js" defer></script><script src="backend.js?v=4" defer></script><script src="member-tracking.js?v=1" defer></script><script src="bug-reports.js?v=1" defer></script><script src="application-centre.js?v=1" defer></script><script src="members.js?v=4" defer></script>
 </head>
 <body>
 <header class="mp-header"><a href="./" class="brand"><span class="mark">S<span>S</span></span><div>SILVER STUDIOS<small>PROJECT LONDON</small></div></a><a class="site-link" href="./">Back to website ↗</a></header>
@@ -23,6 +23,7 @@
       <div class="mp-side-title">Members Portal</div>
       <nav class="mp-nav" aria-label="Member dashboard">
         <button type="button" data-page="overview" aria-current="page"><span class="mp-icon" aria-hidden="true">▦</span> Overview</button>
+        <button type="button" data-page="apply"><span class="mp-icon" aria-hidden="true">＋</span> Apply for a role</button>
         <button type="button" data-page="applications"><span class="mp-icon" aria-hidden="true">▤</span> My applications</button>
         <button type="button" data-page="appeals"><span class="mp-icon" aria-hidden="true">▣</span> My appeals</button>
         <button type="button" data-page="bugs"><span class="mp-icon" aria-hidden="true">⚑</span> Bug reports</button>
@@ -56,6 +57,7 @@
         <div class="mp-overview-grid">
           <section class="card mp-panel"><div class="item-head"><h2>Recent updates</h2><button type="button" class="mp-link-btn" data-go="updates">View all →</button></div><div id="recent-preview" class="mp-update-list"></div></section>
           <section class="card mp-panel"><h2>Community shortcuts</h2><div class="mp-shortcuts">
+            <button type="button" data-go="apply"><span>Apply for a role</span><span aria-hidden="true">→</span></button>
             <button type="button" data-go="bugs"><span>Report a game bug</span><span aria-hidden="true">→</span></button>
             <button type="button" data-go="account"><span>My portal ID</span><span aria-hidden="true">→</span></button>
             <a href="./#careers">Explore departments <span aria-hidden="true">↗</span></a>
@@ -78,6 +80,7 @@
         <p class="hint">Latest recorded update for each request. This is not a complete update history or an unread notification inbox.</p>
         <div id="recent-updates" class="card mp-panel mp-update-list"></div>
       </section>
+      <section id="apply-panel" hidden aria-label="Applications"><p class="hint">Apply for community roles using your portal account. Do not provide real names, contact details, passwords or other private information. Answers are visible to you and authorised Management+ staff.</p><p id="application-status" role="status"></p><div id="application-forms" class="mp-list"></div><button id="more-forms" type="button" hidden>Load more forms</button><div id="application-form"></div></section>
       <section id="bugs-panel" hidden aria-label="Bug reports">
         <div class="card mp-panel mp-bug-form">
           <h2>Submit a bug report</h2>
@@ -106,7 +109,7 @@
         </section>
       </section>
       <button id="more-requests" type="button" hidden>Load older requests</button>
-      <p class="mp-footnote">Request statuses are updated manually by staff. Submit new requests through your existing official channels. To correct or remove a record, <a href="./#support">contact support</a>.</p>
+      <p class="mp-footnote">Request statuses are updated manually by staff. Apply for roles in this portal; use official support channels for appeals. To correct or remove a record, <a href="./#support">contact support</a>.</p>
     </div>
   </div>
 </section>
