@@ -2,7 +2,7 @@
 (()=>{
  const q=s=>document.querySelector(s),api=window.SilverAPI,tracking=window.SilverTracking,bugs=window.SilverBugs,A=window.SilverApplications;
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
- let refreshRanks=null;
+ let refreshRanks=null,refreshSuggestions=null;
  let session=null,rows=[],page="overview",filter="All",offset=0,busy=false,expiryTimer,epoch=0,hasMore=false,loaded=false,stale=false;
  let bugRows=[],bugOffset=0,bugMore=false,bugLoaded=false,bugBusy=false,bugStale=false;
  let appRows=[],appOffset=0,appMore=false,appLoaded=false,appBusy=false,appStale=false,forms=[],formsOffset=0,formsMore=false,formsBusy=false,formSaving=false;
@@ -19,12 +19,13 @@
   updates:["Recent updates","The latest status recorded for each of your requests."],
   bugs:["Bug reports","Submit game issues and follow staff progress privately."],
   ranks:["My Roblox ranks","Check your public rank in the configured Roblox groups."],
+  suggestions:["Website suggestions","Submit ideas, vote on approved suggestions and track staff responses."],
   account:["My account","Manage your portal ID and sign-in information."]
  };
  const requestsPage=()=>["applications","appeals","all","completed"].includes(page);
  function lock(state){busy=state;for(const id of ["#member-reload","#more-requests"])q(id).disabled=state}
  function leave(text){
-  refreshRanks=null;q("#ranks-panel").replaceChildren();
+  refreshRanks=null;refreshSuggestions=null;q("#ranks-panel").replaceChildren();q("#suggestions-panel").replaceChildren();
   appRows=[];appOffset=0;appMore=false;appLoaded=false;appBusy=false;appStale=false;forms=[];formsOffset=0;formsMore=false;formsBusy=false;formSaving=false;
   for(const id of ["#application-forms","#application-form","#application-status"])q(id).replaceChildren();
   clearTimeout(expiryTimer);epoch++;session=null;rows=[];offset=0;hasMore=false;loaded=false;stale=false;page="overview";filter="All";
@@ -85,15 +86,15 @@
    (page==="completed"||filter==="All"||filter==="Active"&&!terminal(r)||filter==="Closed"&&terminal(r)));
   for(const r of matches)list.append(requestCard(r));
   if(!list.children.length)list.append(make("p","mp-empty card",emptyText()));
-  q("#more-requests").hidden=(!hasMore&&!appMore)||["account","bugs","apply","ranks"].includes(page);
+  q("#more-requests").hidden=(!hasMore&&!appMore)||["account","bugs","apply","ranks","suggestions"].includes(page);
   for(const b of document.querySelectorAll(".mp-filters button")){b.hidden=page==="completed";b.setAttribute("aria-pressed",String(b.dataset.filter===filter))}
  }
  function go(next,focus=true){
   if(!Object.hasOwn(pageInfo,next)||!session)return;
   page=next;filter="All";q("#page-title").textContent=pageInfo[page][0];q("#page-subtitle").textContent=pageInfo[page][1];
-  q("#overview-panel").hidden=page!=="overview";q("#requests-panel").hidden=!requestsPage();q("#updates-panel").hidden=page!=="updates";q("#account-panel").hidden=page!=="account";q("#ranks-panel").hidden=page!=="ranks";q("#bugs-panel").hidden=page!=="bugs";q("#apply-panel").hidden=page!=="apply";
+  q("#overview-panel").hidden=page!=="overview";q("#requests-panel").hidden=!requestsPage();q("#updates-panel").hidden=page!=="updates";q("#account-panel").hidden=page!=="account";q("#ranks-panel").hidden=page!=="ranks";q("#suggestions-panel").hidden=page!=="suggestions";q("#bugs-panel").hidden=page!=="bugs";q("#apply-panel").hidden=page!=="apply";
   for(const b of document.querySelectorAll(".mp-nav button")){if(b.dataset.page===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
-  render();renderBugs();if(page==="ranks"&&!refreshRanks){const run=epoch,token=session.access_token;refreshRanks=window.SilverGroupRanks.showMember(q("#ranks-panel"),token,()=>run===epoch&&session?.access_token===token)}if(page==="apply"&&!forms.length&&!formsBusy)loadForms(true);if(page==="bugs"&&!bugLoaded&&!bugBusy)loadBugs(true);if(focus)q("#page-title").focus();
+  render();renderBugs();if(page==="suggestions"&&!refreshSuggestions){const run=epoch,token=session.access_token;refreshSuggestions=window.SilverSuggestions.memberView(q("#suggestions-panel"),token,()=>run===epoch&&session?.access_token===token)}if(page==="ranks"&&!refreshRanks){const run=epoch,token=session.access_token;refreshRanks=window.SilverGroupRanks.showMember(q("#ranks-panel"),token,()=>run===epoch&&session?.access_token===token)}if(page==="apply"&&!forms.length&&!formsBusy)loadForms(true);if(page==="bugs"&&!bugLoaded&&!bugBusy)loadBugs(true);if(focus)q("#page-title").focus();
  }
  async function load(reset){
   if(!session||busy)return;const token=session.access_token,uid=session.user.id,run=epoch;lock(true);notice("Loading requests…");if(!loaded)render();
@@ -188,7 +189,7 @@
   };
  }
  q("#discord-login").onclick=async()=>{q("#discord-login").disabled=true;q("#login-status").textContent="Opening Discord…";try{await tracking.login()}catch{q("#login-status").textContent="Unable to start Discord sign-in. Check the portal setup or try again.";q("#discord-login").disabled=false}};
- q("#member-reload").onclick=()=>page==="ranks"?refreshRanks?.():Promise.all([...(page!=="bugs"?[load(true),loadApplications(true)]:[]),...(page==="apply"?[loadForms(true)]:[]),...(page==="bugs"||page==="overview"?[loadBugs(true)]:[])]);q("#more-requests").onclick=()=>Promise.all([...(hasMore?[load(false)]:[]),...(appMore?[loadApplications(false)]:[])]);
+ q("#member-reload").onclick=()=>page==="suggestions"?refreshSuggestions?.():page==="ranks"?refreshRanks?.():Promise.all([...(page!=="bugs"?[load(true),loadApplications(true)]:[]),...(page==="apply"?[loadForms(true)]:[]),...(page==="bugs"||page==="overview"?[loadBugs(true)]:[])]);q("#more-requests").onclick=()=>Promise.all([...(hasMore?[load(false)]:[]),...(appMore?[loadApplications(false)]:[])]);
  document.querySelectorAll(".mp-nav button").forEach(b=>b.onclick=()=>go(b.dataset.page));
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  document.querySelectorAll(".mp-filters button").forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render()});

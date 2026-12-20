@@ -1,0 +1,20 @@
+.ws-card{margin:0 0 14px;padding:clamp(14px,2vw,22px);min-width:0}
+.ws-card h2,.ws-card h3,.ws-card h4{margin:0 0 8px;overflow-wrap:anywhere}
+.ws-list{display:grid;gap:12px;margin-block:14px}
+.ws-list .ws-card{margin:0}
+.ws-head,.ws-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ws-head>div{min-width:0}
+.ws-actions{justify-content:flex-start;margin-block:12px}
+.ws-category{font-size:.76rem;font-weight:700;letter-spacing:.06em;color:#f3a2ae;margin:0 0 5px}
+.ws-badge{border:1px solid #53545c;background:#25262c;border-radius:6px;padding:5px 9px;font-size:.85rem;white-space:nowrap}
+.ws-badge[data-state="Accepted"],.ws-badge[data-state="Implemented"]{background:#173a2a;color:#b0e7bf;border-color:#357456}
+.ws-badge[data-state="In development"],.ws-badge[data-state="Under review"]{background:#3c3420;color:#f4d694;border-color:#77633d}
+.ws-description{white-space:pre-wrap;overflow-wrap:anywhere}
+.ws-field{display:block;margin:12px 0}
+.ws-field span{display:block;margin-bottom:5px}
+.ws-field input,.ws-field select,.ws-field textarea{display:block;width:100%;box-sizing:border-box}
+.ws-check{display:flex;align-items:center;gap:8px;margin:12px 0}
+.ws-check input{width:auto;min-width:16px;margin:0;accent-color:#ed646f}
+.ws-notice{overflow-wrap:anywhere;white-space:pre-wrap}
+.ws-notice:empty{display:none}
+.ws-actions button[aria-pressed="true"]{border-color:#e76b7a;background:#45232b}
