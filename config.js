@@ -7,7 +7,7 @@ window.SILVER_CONFIG = {
         discord: "https://discord.gg/HUynSH9w7g",
         rules: "",
         support: "",
-        appeals: ""
+        appeals: "https://discord.gg/FFdu3wc6kr"
     },
 
     // CAREERS AND APPLICATIONS
