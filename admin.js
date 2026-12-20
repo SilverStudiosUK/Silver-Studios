@@ -10,17 +10,30 @@ const sections={
  rules:{label:"Community rules",fields:[["title","Rule title"],["detail","Rule details","textarea"]],defaults:{title:"New rule",detail:""}},
  updates:{label:"Announcements & updates",fields:[["tag","Category"],["title","Title"],["description","Message","textarea"],["date","Publication date"],["url","Optional link"]],defaults:{tag:"Announcements",title:"New update",description:"",date:"",url:""}}
 };
-let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false;
+let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false,rank=null;
+const roleSections={Management:["serverStatus","careers","updates"],Ownership:Object.keys(sections),Foundership:Object.keys(sections)};
+const specialTabs={activity:"Activity log",staff:"Staff permissions"};
+const editable=()=>roleSections[rank]||[];
+const visibleTabs=()=>[...editable(),...(["Ownership","Foundership"].includes(rank)?["activity"]:[]),...(rank==="Foundership"?["staff"]:[])];
+const canPublish=()=>editable().includes(current);
+
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 function message(text,good=false){const e=q("#message");e.textContent=text;e.classList.toggle("success",good)}
-function setBusy(value){busy=value;q("#publish").disabled=value;q("#reload").disabled=value;q("#signout").disabled=value;q("#change-password").disabled=value;q("#editor").inert=value;q("#tabs").inert=value}
+function setBusy(value){busy=value;q("#publish").disabled=value||!canPublish();q("#reload").disabled=value;q("#signout").disabled=value;q("#change-password").disabled=value;q("#editor").inert=value;q("#tabs").inert=value}
 function change(){dirty=true;q("#revision").textContent="Unpublished changes • current revision "+revision}
 function field(item,[key,label,type],id){const wrap=make("div",type==="textarea"?"wide":""),lab=make("label","",label),inp=make(type==="textarea"?"textarea":type==="select"?"select":"input");lab.htmlFor=id;inp.id=id;
  if(type==="select")STATUS.forEach(s=>{const option=make("option","",s);option.value=s;inp.append(option)});
  if(!type&&(key==="url"||current==="links")){inp.type="url";inp.placeholder="https://..."}
  inp.value=item[key]||"";inp.addEventListener("input",()=>{item[key]=inp.value;change()});wrap.append(lab,inp);return wrap}
-function render(){const nav=q("#tabs");nav.replaceChildren();Object.entries(sections).forEach(([key,data])=>{const b=make("button","",data.label);b.type="button";b.setAttribute("aria-current",String(current===key));b.onclick=()=>{current=key;render()};nav.append(b)});
- const view=q("#editor");view.replaceChildren();const sec=sections[current];view.append(make("h2","",sec.label));
+function render(){
+ const nav=q("#tabs");nav.replaceChildren();
+ const tabs=visibleTabs();if(!tabs.includes(current))current=tabs[0]||"careers";
+ tabs.forEach(key=>{const b=make("button","",sections[key]?.label||specialTabs[key]);b.type="button";b.setAttribute("aria-current",String(current===key));b.onclick=()=>{if(busy)return;current=key;render()};nav.append(b)});
+ q("#publish").hidden=!canPublish();q("#publish").disabled=busy||!canPublish();
+ const view=q("#editor");view.replaceChildren();
+ if(current==="staff"){renderStaff(view);return}
+ if(current==="activity"){renderActivity(view);return}
+ const sec=sections[current];view.append(make("h2","",sec.label));
  if(current==="serverStatus"){
   const card=make("div","card fields"), statusWrap=make("div","wide"), lab=make("label","","Project London status"), select=make("select");
   lab.htmlFor="server-state";select.id="server-state";
@@ -36,12 +49,69 @@ function render(){const nav=q("#tabs");nav.replaceChildren();Object.entries(sect
  if(current==="links"){const card=make("div","card fields");sec.fields.forEach(f=>card.append(field(draft.links,f,"link-"+f[0])));view.append(card);return}
  const list=draft[current];list.forEach((item,i)=>{const card=make("article","card entry"),head=make("div","item-head"),title=make("h2","",item.name||item.title||item.role||"Item "+(i+1)),remove=make("button","remove","Remove");remove.type="button";remove.onclick=()=>{list.splice(i,1);change();render()};head.append(title,remove);card.append(head);const fields=make("div","fields");sec.fields.forEach(f=>fields.append(field(item,f,current+"-"+i+"-"+f[0])));card.append(fields);view.append(card)});
  const add=make("button","add","Add another entry");add.type="button";add.onclick=()=>{list.push(copy(sec.defaults));change();render()};view.append(add)}
+// Private staff administration. Permissions are checked again by Supabase for every request.
+function formatDate(value){const d=new Date(value);return Number.isNaN(d.valueOf())?"Unknown time":d.toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}
+function renderActivity(view){
+ view.append(make("h2","","Activity log"),make("p","hint","Private to Foundership and Ownership. Latest 100 successful website and access changes; timestamps use your device’s time zone."));
+ const list=make("div","activity-list"), token=session.access_token;
+ list.append(make("p","","Loading activity…"));view.append(list);
+ api.activity(token).then(rows=>{
+  if(!list.isConnected||session?.access_token!==token)return;
+  list.replaceChildren();
+  if(!rows.length)list.append(make("p","","No activity recorded."));
+  for(const row of rows){
+   const card=make("article","card activity-item");
+   card.append(make("h2","",row.action),make("p","activity-time",formatDate(row.created_at)),
+    make("p","hint",row.actor_id?(row.actor_rank||"Administrator")+" · "+row.actor_id:"Database setup / owner"));
+   if(row.sections?.length)card.append(make("p","","Sections: "+row.sections.map(k=>sections[k]?.label||k).join(", ")));
+   if(row.target_id)card.append(make("p","uid","Account: "+row.target_id),
+    make("p","", (row.old_rank||"No access")+" → "+(row.new_rank||"No access")));
+   if(row.revision!=null)card.append(make("p","hint","Revision "+row.revision));
+   list.append(card);
+  }
+ }).catch(e=>{if(list.isConnected)list.replaceChildren(make("p","notice",e.message))});
+}
+function renderStaff(view){
+ view.append(make("h2","","Staff permissions"),make("p","hint","Foundership only. Create accounts in Supabase Authentication first, then assign access here using their User UID. You cannot change your own or another Foundership account here."));
+ const token=session.access_token,form=make("form","card fields"), wrap=make("div","wide"), lab=make("label","","User UID"), uid=make("input"), roleWrap=make("div","wide"),roleLab=make("label","","Website access"),select=make("select"),submit=make("button","primary","Save access");
+ lab.htmlFor="staff-uid";uid.id="staff-uid";uid.required=true;uid.placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx";uid.autocomplete="off";wrap.append(lab,uid);
+ roleLab.htmlFor="staff-role";select.id="staff-role";for(const val of ["Management","Ownership","Revoke"]){const opt=make("option","",val==="Revoke"?"Revoke access":val);opt.value=val;select.append(opt)}
+ roleWrap.append(roleLab,select);submit.type="submit";form.append(wrap,roleWrap,submit);view.append(form);
+ const list=make("div","staff-list");list.append(make("p","","Loading accounts…"));view.append(list);
+ function showRows(){
+  api.staffList(token).then(rows=>{
+   if(!list.isConnected||session?.access_token!==token)return;
+   list.replaceChildren(make("h2","","Authorised accounts"));
+   for(const row of rows){
+    const card=make("article","card staff-item"),box=make("div"),pill=make("span","rank-pill",row.rank);
+    box.append(pill,make("p","uid",row.user_id+(row.user_id===session.user.id?" (you)":"")));
+    card.append(box);
+    if(row.rank!=="Foundership"){
+     const b=make("button","","Edit access");b.type="button";b.onclick=()=>{uid.value=row.user_id;select.value=row.rank;uid.focus()};card.append(b);
+    }else card.append(make("span","hint","Protected account"));
+    list.append(card);
+   }
+  }).catch(e=>{if(list.isConnected)list.replaceChildren(make("p","notice",e.message))});
+ }
+ showRows();
+ form.onsubmit=async e=>{
+  e.preventDefault();if(busy||session?.access_token!==token)return;
+  const id=uid.value.trim().toLowerCase(),next=select.value;
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)){message("Enter a valid Supabase User UID.");return}
+  if(id===session.user.id){message("You cannot change your own access.");return}
+  if(!confirm(next==="Revoke"?"Revoke website editing access for this account?":"Set this account’s website access to "+next+"?"))return;
+  setBusy(true);
+  try{await api.staffSet(token,id,next);form.reset();message("Administrator access updated.",true);showRows()}
+  catch(e){message(e.message)}
+  finally{setBusy(false)}
+ };
+}
 function safeLink(s){if(!s)return true;try{return new URL(s).protocol==="https:"}catch{return false}}
 function validate(){if(!SERVER_STATES.includes(draft.serverStatus?.state)||typeof draft.serverStatus?.message!=="string"||draft.serverStatus.message.length>300)throw Error("Choose a valid server status and keep the status message within 300 characters.");if(!window.SilverContentValid(draft))throw Error("Content structure invalid.");for(const v of Object.values(draft.links))if(!safeLink(v))throw Error("Website links must be blank or valid HTTPS URLs.");for(const k of ["careers","updates"])for(const item of draft[k])if(!safeLink(item.url))throw Error("All application and update links must be blank or valid HTTPS URLs.");if(draft.careers.some(c=>!c.name.trim()||!STATUS.includes(c.status)||c.status==="Open"&&!c.url))throw Error("Every open application needs a name and a valid form link.");if(draft.leadership.some(l=>!l.role.trim()||!l.name.trim())||draft.rules.some(r=>!r.title.trim()||!r.detail.trim())||draft.updates.some(u=>!u.title.trim()||!u.description.trim()))throw Error("Fill in all leadership names, rules and announcement titles and messages.");}
-async function load(){const row=await api.get();revision=row.revision;const data=row.content===null?window.SILVER_CONFIG:row.content;if(!window.SilverContentValid(data))throw Error("Current website config could not be loaded safely.");draft=copy(data);if(!SERVER_STATES.includes(draft.serverStatus?.state)||typeof draft.serverStatus?.message!=="string")draft.serverStatus={state:"Not announced",message:""};dirty=false;q("#revision").textContent="Published revision "+revision+(row.content===null?" • initial content from config.js":"");render()}
-function leave(){session=null;draft=null;dirty=false;q("#dashboard").hidden=true;q("#login").hidden=false;q("#login-form").reset();q("#editor").replaceChildren();q("#tabs").replaceChildren()}
+async function load(){rank=await api.rank(session.access_token,session.user.id);q("#staff-rank").textContent=rank+" access";const row=await api.get();revision=row.revision;const data=row.content===null?window.SILVER_CONFIG:row.content;if(!window.SilverContentValid(data))throw Error("Current website config could not be loaded safely.");draft=copy(data);if(!SERVER_STATES.includes(draft.serverStatus?.state)||typeof draft.serverStatus?.message!=="string")draft.serverStatus={state:"Not announced",message:""};dirty=false;q("#revision").textContent="Published revision "+revision+(row.content===null?" • initial content from config.js":"");render()}
+function leave(){session=null;draft=null;rank=null;dirty=false;q("#dashboard").hidden=true;q("#login").hidden=false;q("#login-form").reset();q("#editor").replaceChildren();q("#tabs").replaceChildren()}
 q("#login-form").addEventListener("submit",async e=>{e.preventDefault();q("#login-button").disabled=true;q("#login-message").textContent="Signing in…";try{const s=await api.signIn(q("#email").value,q("#password").value);q("#password").value="";if(!s.access_token||!s.user?.id||!await api.authorized(s.access_token,s.user.id))throw Error("This account is not authorised to manage Silver Studios.");session=s;await load();q("#login").hidden=true;q("#dashboard").hidden=false;message("Ready to edit.");}catch(err){leave();q("#login-message").textContent=err.message}finally{q("#login-button").disabled=!api.configured}});
-q("#publish").onclick=async()=>{if(busy||!session)return;setBusy(true);try{validate();const data=copy(draft);const r=await api.publish(session.access_token,revision,data);revision=r.revision;dirty=false;q("#revision").textContent="Published revision "+revision;message("Saved and published. Visitors see the new content when they reload.",true)}catch(e){message(e.message)}finally{setBusy(false)}};
+q("#publish").onclick=async()=>{if(busy||!session||!canPublish())return;setBusy(true);try{validate();const data=copy(draft);const r=await api.publish(session.access_token,revision,data);revision=r.revision;dirty=false;q("#revision").textContent="Published revision "+revision;message("Saved and published. Visitors see the new content when they reload.",true)}catch(e){message(e.message)}finally{setBusy(false)}};
 q("#reload").onclick=async()=>{if(dirty&&!confirm("Discard unpublished edits and reload the current version?"))return;setBusy(true);try{await load();message("Current content loaded.",true)}catch(e){message(e.message)}finally{setBusy(false)}};
 q("#signout").onclick=async()=>{if(dirty&&!confirm("Discard unpublished edits and sign out?"))return;setBusy(true);try{if(session)await api.signOut(session.access_token)}catch{}finally{leave();setBusy(false);q("#login-message").textContent="Signed out."}};
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});

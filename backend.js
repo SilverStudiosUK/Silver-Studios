@@ -30,6 +30,10 @@
   updatePassword:(token,password)=>request("/auth/v1/user",{method:"PUT",token,body:{password}}),
   signOut:(token,scope="global")=>request("/auth/v1/logout?scope="+encodeURIComponent(scope),{method:"POST",token}),
   authorized:async(token,uid)=>{const rows=await request("/rest/v1/ss_admins?select=user_id&user_id=eq."+encodeURIComponent(uid),{token});return Array.isArray(rows)&&rows.some(r=>r.user_id===uid)},
+  rank:async(token,uid)=>{const rows=await request("/rest/v1/ss_admins?select=rank&user_id=eq."+encodeURIComponent(uid),{token});const rank=rows?.[0]?.rank;if(!["Foundership","Ownership","Management"].includes(rank))throw Error("Access denied or permission upgrade not installed.");return rank},
+  staffList:token=>request("/rest/v1/rpc/ss_staff_list",{method:"POST",token,body:{}}),
+  staffSet:(token,uid,rank)=>request("/rest/v1/rpc/ss_staff_set",{method:"POST",token,body:{p_user_id:uid,p_rank:rank}}),
+  activity:token=>request("/rest/v1/ss_activity?select=id,created_at,actor_id,actor_rank,action,sections,target_id,old_rank,new_rank,revision&order=id.desc&limit=100",{token}),
   publish:async(token,revision,content)=>{const rows=await request(rowPath+"&revision=eq."+encodeURIComponent(revision),{method:"PATCH",token,body:{content},prefer:"return=representation"});if(!Array.isArray(rows)||rows.length!==1)throw Error("Not saved. Access may have been removed or another admin published changes. Reload before trying again.");return rows[0]}
  };
  window.SilverContentValid=d=>!!(d&&typeof d==="object"&&d.links&&typeof d.links==="object"&&["roblox","discord","rules","support","appeals"].every(k=>typeof d.links[k]==="string")&&[["careers",["name","symbol","description","status","url"]],["leadership",["role","name","description"]],["rules",["title","detail"]],["updates",["tag","title","description","date","url"]]].every(([k,fields])=>Array.isArray(d[k])&&d[k].every(x=>x&&fields.every(f=>typeof x[f]==="string"))));
