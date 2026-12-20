@@ -1,0 +1,38 @@
+/* Members Online: compatible with the existing Silver Studios theme and settings. */
+#presence-panel { display:grid; gap:16px; }
+#presence-panel[hidden] { display:none!important; }
+.presence-card { padding:clamp(16px,2.3vw,24px); }
+.presence-card h2 { margin:0 0 5px; font-size:1.15rem; }
+.presence-card p { margin:6px 0; }
+.presence-head,.presence-actions,.presence-search { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap; }
+.presence-head { margin-bottom:18px; }
+.presence-form { display:grid;gap:12px; }
+.presence-settings { display:flex;align-items:center;gap:16px; }
+.presence-fields { display:grid;grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;flex:1; }
+.presence-field { display:grid;gap:6px;min-width:0; }
+.presence-field span { font-size:.85rem;font-weight:600; }
+.presence-field input,.presence-field select { width:100%;min-width:0; }
+.presence-actions { justify-content:flex-start; }
+.presence-search { margin:12px 0; }
+.presence-search input { flex:1 1 180px;min-width:0; }
+.presence-feedback { min-height:1.2em;font-size:.88rem; }
+.presence-counts { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px; }
+.presence-count { padding:16px;display:grid;gap:8px; }
+.presence-count span { font-size:.83rem; }
+.presence-count strong { font-size:1.8rem;font-variant-numeric:tabular-nums; }
+.presence-list { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:10px;margin:14px 0; }
+.presence-person { display:flex;align-items:center;gap:10px;border:1px solid rgba(140,140,150,.3);border-radius:10px;padding:12px;min-width:0; }
+.presence-name { flex:1;min-width:0;overflow-wrap:anywhere;font-size:.93rem; }
+.presence-avatar { width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;font-weight:800;color:#fff;background:#8a263a; }
+.presence-avatar[data-color="blue"] { background:#275bb3; }
+.presence-avatar[data-color="silver"] { background:#4d596b; }
+.presence-avatar[data-color="green"] { background:#176345; }
+.presence-avatar[data-color="purple"] { background:#753eab; }
+.presence-avatar[data-color="gold"] { background:#805916; }
+.presence-badge { display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:700;padding:5px 8px;border-radius:30px;background:#424550;color:#fff;white-space:nowrap; }
+.presence-badge:before { content:"";display:block;width:7px;height:7px;border-radius:50%;background:currentColor; }
+.presence-badge[data-status="Online"] { background:#164a34;color:#aff5d0; }
+.presence-badge[data-status="Away"] { background:#684d16;color:#ffdfa1; }
+.presence-foot { border-top:1px solid rgba(140,140,150,.3);padding-top:12px; }
+#presence-sidebar-status { font-size:.76rem; opacity:.85; padding:0 12px 8px; }
+@media(max-width:620px){ .presence-fields { grid-template-columns:1fr 1fr; }.presence-field:first-child { grid-column:1/-1; }.presence-settings { align-items:flex-start; }.presence-count { padding:12px; }.presence-count strong { font-size:1.4rem; }.presence-count span { font-size:.75rem; } }

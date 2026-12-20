@@ -2,7 +2,7 @@
 (()=>{
  const q=s=>document.querySelector(s),api=window.SilverAPI,tracking=window.SilverTracking,bugs=window.SilverBugs,A=window.SilverApplications;
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
- let refreshRanks=null,refreshSuggestions=null;
+ let refreshRanks=null,refreshSuggestions=null,presence=null;
  let session=null,rows=[],page="overview",filter="All",offset=0,busy=false,expiryTimer,epoch=0,hasMore=false,loaded=false,stale=false;
  let bugRows=[],bugOffset=0,bugMore=false,bugLoaded=false,bugBusy=false,bugStale=false;
  let appRows=[],appOffset=0,appMore=false,appLoaded=false,appBusy=false,appStale=false,forms=[],formsOffset=0,formsMore=false,formsBusy=false,formSaving=false;
@@ -11,6 +11,7 @@
  const notice=t=>q("#member-status").textContent=t;
  const pageInfo={
   overview:["Welcome to your dashboard","Keep track of your requests and the latest staff updates."],
+  membersOnline:["Members Online","See who chooses to share their presence in the portal."],
   apply:["Apply for a role","Choose an available application and submit it here."],
   applications:["My applications","View progress and past application decisions."],
   appeals:["My appeals","View progress and past appeal decisions."],
@@ -27,6 +28,7 @@
  const requestsPage=()=>["applications","appeals","all","completed"].includes(page);
  function lock(state){busy=state;for(const id of ["#member-reload","#more-requests"])q(id).disabled=state}
  function leave(text){
+  const closing=presence?.close();presence=null;q("#presence-panel").replaceChildren();q("#presence-panel").hidden=true;q("#presence-sidebar-status").textContent="Visibility: Private";
   window.SilverPersonalisation?.clearProfile();q("#profile-panel").replaceChildren();q("#settings-panel").replaceChildren();
   refreshRanks=null;refreshSuggestions=null;q("#ranks-panel").replaceChildren();q("#suggestions-panel").replaceChildren();
   appRows=[];appOffset=0;appMore=false;appLoaded=false;appBusy=false;appStale=false;forms=[];formsOffset=0;formsMore=false;formsBusy=false;formSaving=false;
@@ -37,7 +39,7 @@
   bugRows=[];bugOffset=0;bugMore=false;bugLoaded=false;bugBusy=false;bugStale=false;q("#my-bugs").replaceChildren();q("#bug-form").reset();q("#bug-filter").value="All";q("#bug-status").textContent="";q("#count-bugs").textContent="—";bugLock(false);
   q("#portal-id").textContent="";q("#count-note").textContent="";q("#count-note").hidden=true;
   q("#member-dashboard").hidden=true;q("#member-login").hidden=false;q("#login-status").textContent=text;
-  q("#discord-login").disabled=!tracking.configured;lock(false);
+  q("#discord-login").disabled=!tracking.configured;lock(false);return closing;
  }
  function stateChip(r){
   const s=make("span","mp-state",r.status);s.dataset.final=String(tracking.terminal(r.status));s.dataset.positive=String(["Accepted","Granted"].includes(r.status));return s;
@@ -89,13 +91,16 @@
    (page==="completed"||filter==="All"||filter==="Active"&&!terminal(r)||filter==="Closed"&&terminal(r)));
   for(const r of matches)list.append(requestCard(r));
   if(!list.children.length)list.append(make("p","mp-empty card",emptyText()));
-  q("#more-requests").hidden=(!hasMore&&!appMore)||["account","bugs","apply","ranks","suggestions","profile","settings"].includes(page);
+  q("#more-requests").hidden=(!hasMore&&!appMore)||["account","bugs","apply","ranks","suggestions","profile","settings","membersOnline"].includes(page);
   for(const b of document.querySelectorAll(".mp-filters button")){b.hidden=page==="completed";b.setAttribute("aria-pressed",String(b.dataset.filter===filter))}
  }
  function go(next,focus=true){
   if(!Object.hasOwn(pageInfo,next)||!session)return;
+  if(page==="membersOnline"&&next!=="membersOnline")presence?.unmount();
   page=next;filter="All";q("#page-title").textContent=pageInfo[page][0];q("#page-subtitle").textContent=pageInfo[page][1];
   q("#overview-panel").hidden=page!=="overview";q("#requests-panel").hidden=!requestsPage();q("#updates-panel").hidden=page!=="updates";q("#account-panel").hidden=page!=="account";q("#ranks-panel").hidden=page!=="ranks";q("#suggestions-panel").hidden=page!=="suggestions";q("#bugs-panel").hidden=page!=="bugs";q("#apply-panel").hidden=page!=="apply";
+  q("#presence-panel").hidden=page!=="membersOnline";
+  if(page==="membersOnline"){if(presence){const run=epoch;presence.mount(q("#presence-panel"),()=>run===epoch&&page==="membersOnline"&&!!session)}else q("#presence-panel").textContent="Members Online is unavailable. Refresh the website.";}
   q("#profile-panel").hidden=page!=="profile";q("#settings-panel").hidden=page!=="settings";
   q("#member-reload").hidden=["profile","settings"].includes(page);
   const personal=window.SilverPersonalisation;
@@ -197,12 +202,12 @@
   };
  }
  q("#discord-login").onclick=async()=>{q("#discord-login").disabled=true;q("#login-status").textContent="Opening Discord…";try{await tracking.login()}catch{q("#login-status").textContent="Unable to start Discord sign-in. Check the portal setup or try again.";q("#discord-login").disabled=false}};
- q("#member-reload").onclick=()=>page==="suggestions"?refreshSuggestions?.():page==="ranks"?refreshRanks?.():Promise.all([...(page!=="bugs"?[load(true),loadApplications(true)]:[]),...(page==="apply"?[loadForms(true)]:[]),...(page==="bugs"||page==="overview"?[loadBugs(true)]:[])]);q("#more-requests").onclick=()=>Promise.all([...(hasMore?[load(false)]:[]),...(appMore?[loadApplications(false)]:[])]);
+ q("#member-reload").onclick=()=>page==="membersOnline"?presence?.refresh():page==="suggestions"?refreshSuggestions?.():page==="ranks"?refreshRanks?.():Promise.all([...(page!=="bugs"?[load(true),loadApplications(true)]:[]),...(page==="apply"?[loadForms(true)]:[]),...(page==="bugs"||page==="overview"?[loadBugs(true)]:[])]);q("#more-requests").onclick=()=>Promise.all([...(hasMore?[load(false)]:[]),...(appMore?[loadApplications(false)]:[])]);
  document.querySelectorAll(".mp-nav button").forEach(b=>b.onclick=()=>go(b.dataset.page));
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  document.querySelectorAll(".mp-filters button").forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render()});
  q("#copy-id").onclick=async()=>{if(!session)return;try{await navigator.clipboard.writeText(session.user.id);if(session)notice("Portal ID copied.")}catch{if(session)notice("Select and copy your portal ID manually.")}};
- q("#member-signout").onclick=async()=>{const token=session?.access_token;leave("Signed out.");if(token)try{await api.signOut(token,"local")}catch{}};
+ q("#member-signout").onclick=async()=>{const token=session?.access_token;const closing=leave("Signed out.");if(closing)await Promise.race([closing,new Promise(resolve=>setTimeout(resolve,1500))]);if(token)try{await api.signOut(token,"local")}catch{}};
  window.addEventListener("pagehide",()=>{if(session)leave("Sign in again to view your requests.")});
  (async()=>{
   if(!tracking.configured){q("#login-status").textContent="Portal not configured. Contact the project owner.";q("#discord-login").disabled=true;return}
@@ -214,7 +219,9 @@
   try{
    const auth=await tracking.exchange(code);if(!auth?.access_token)throw Error("No session");const user=await api.user(auth.access_token);
    if(!tracking.uuid(user?.id)||!user.app_metadata?.providers?.includes("discord")&&user.app_metadata?.provider!=="discord")throw Error("Discord required");
-   session={access_token:auth.access_token,user};q("#portal-id").textContent=user.id;q("#member-login").hidden=true;q("#member-dashboard").hidden=false;
+   session={access_token:auth.access_token,user};
+   try{presence=window.SilverPresence?.create(auth.access_token,s=>q("#presence-sidebar-status").textContent="Visibility: "+s)||null}catch{presence=null}
+   q("#portal-id").textContent=user.id;q("#member-login").hidden=true;q("#member-dashboard").hidden=false;
    expiryTimer=setTimeout(()=>leave("Session expired. Sign in again."),Math.max(1000,(Number(auth.expires_in)||3600)*1000-10000));go("overview",false);await Promise.all([load(true),loadBugs(true),loadApplications(true)]);
   }catch{leave("Discord sign-in could not be verified. Try signing in again.")}
  })();
