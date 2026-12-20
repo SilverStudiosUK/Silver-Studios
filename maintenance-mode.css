@@ -1,0 +1,37 @@
+/* Maintenance mode — blends with the established Silver Studios theme. */
+.maint-panel[hidden],.maint-banner[hidden]{display:none!important}
+.maint-home-full #main,.maint-home-full .header,.maint-home-full>footer,.maint-home-full>.skip,
+.maint-member-full .mp-main,.maint-member-full .mp-header{display:none!important}
+.maint-banner{max-width:min(1200px,calc(100% - 32px));margin:18px auto 0;border:1px solid var(--ss-line,#986849);background:var(--ss-surface,#28201e);color:var(--ss-text,#f5e8d9);border-left:4px solid #db9955;border-radius:9px;padding:14px 18px;overflow-wrap:anywhere}
+.maint-banner strong{font-size:1rem}
+.maint-banner p{margin:4px 0;color:var(--ss-muted,#dfcdbb);line-height:1.45}
+.maint-panel{max-width:820px;margin:clamp(20px,7vh,72px) auto;padding:0 18px}
+.maint-screen{border-radius:14px;overflow:hidden;border:1px solid var(--ss-line,#75434f);background:var(--ss-surface,#191b23);color:var(--ss-text,#f4f4f7);box-shadow:0 24px 70px #0006}
+.maint-brand{display:flex;gap:12px;align-items:center;padding:19px 24px;font-size:.86rem;font-weight:800;letter-spacing:.06em}
+.maint-brand img{width:42px;height:42px;border-radius:8px}
+.maint-art{height:clamp(130px,22vw,240px);background:linear-gradient(180deg,#14151a20,#14151acf),url("london-after-dark.png") center 48% / cover no-repeat}
+html:is([data-ss-background=false],[data-ss-contrast=true]) .maint-art{display:none}
+.maint-content{padding:clamp(18px,4vw,40px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:15px}
+.maint-chip{color:#ffdfb0;background:#523a22;border:1px solid #b47c40;border-radius:30px;padding:5px 12px;font-size:.78rem;font-weight:750}
+.maint-content h1{font-size:clamp(1.65rem,4.5vw,2.7rem);margin:0;line-height:1.2;letter-spacing:-.025em;color:var(--ss-text,#f4f4f7)}
+.maint-content p{margin:0;line-height:1.6;color:var(--ss-muted,#c7c9d4);overflow-wrap:anywhere}
+.maint-description{white-space:pre-wrap;max-width:570px}
+.maint-content .maint-date{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:left;border-top:1px solid var(--ss-line,#65434e);padding-top:14px;width:100%;font-size:.9rem}
+.maint-date strong{color:var(--ss-text,#f4f4f7)}
+.maint-small{font-size:.83rem}
+.maint-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.maint-content .maint-actions{justify-content:center}
+.maint-primary,.maint-link{padding:11px 16px;min-height:44px;border:1px solid #885260;border-radius:7px;color:var(--ss-text,#fff);background:var(--ss-field,#242632);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.maint-primary{background:#a8273b;color:#fff;border-color:#ed687b}
+.maint-editor{display:grid;gap:15px;margin-top:15px}
+.maint-field{display:grid;gap:6px;margin:0;min-width:0}
+.maint-field :is(input,textarea){width:100%}
+.maint-group{border:1px solid #654b57;border-radius:8px;padding:14px;display:grid;gap:10px;min-width:0}
+.maint-group legend{padding:0 6px;font-weight:700}
+.maint-check{display:flex;align-items:center;gap:10px;margin:0}
+.maint-check input{width:20px;height:20px;flex:0 0 20px;accent-color:#d72b3b}
+.maint-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.maint-emergency{border-color:#e3707d;color:#ffbfc7;background:#3a232c}
+.maint-feedback{min-height:1.2em}
+.maint-saved{font-weight:700}
+@media(max-width:600px){.maint-pair{grid-template-columns:1fr}.maint-brand{padding:14px}.maint-content .maint-date{display:grid}}

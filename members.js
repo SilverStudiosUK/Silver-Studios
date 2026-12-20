@@ -25,6 +25,8 @@
   settings:["Settings","Choose how the website looks on this browser."],
   account:["My account","Manage your portal ID and sign-in information."]
  };
+ const maintenance=window.SilverMaintenance;
+ const paused=key=>!!maintenance?.blockedPage(key);
  const requestsPage=()=>["applications","appeals","all","completed"].includes(page);
  function lock(state){busy=state;for(const id of ["#member-reload","#more-requests"])q(id).disabled=state}
  function leave(text){
@@ -96,6 +98,7 @@
  }
  function go(next,focus=true){
   if(!Object.hasOwn(pageInfo,next)||!session)return;
+  if(paused(next)){notice("This service is temporarily paused for maintenance.");return;}
   if(page==="membersOnline"&&next!=="membersOnline")presence?.unmount();
   page=next;filter="All";q("#page-title").textContent=pageInfo[page][0];q("#page-subtitle").textContent=pageInfo[page][1];
   q("#overview-panel").hidden=page!=="overview";q("#requests-panel").hidden=!requestsPage();q("#updates-panel").hidden=page!=="updates";q("#account-panel").hidden=page!=="account";q("#ranks-panel").hidden=page!=="ranks";q("#suggestions-panel").hidden=page!=="suggestions";q("#bugs-panel").hidden=page!=="bugs";q("#apply-panel").hidden=page!=="apply";
@@ -202,6 +205,21 @@
   };
  }
  q("#discord-login").onclick=async()=>{q("#discord-login").disabled=true;q("#login-status").textContent="Opening Discord…";try{await tracking.login()}catch{q("#login-status").textContent="Unable to start Discord sign-in. Check the portal setup or try again.";q("#discord-login").disabled=false}};
+ function createPresence(){
+  if(!session||presence||paused("membersOnline"))return;
+  try{presence=window.SilverPresence?.create(session.access_token,s=>q("#presence-sidebar-status").textContent="Visibility: "+s)||null}catch{presence=null}
+ }
+ function syncMaintenance(){
+  for(const b of document.querySelectorAll(".mp-nav button,[data-go]")){
+   const key=b.dataset.page||b.dataset.go;const blocked=paused(key);
+   // These are navigation buttons; do not change submission form controls.
+   b.disabled=blocked;if(blocked)b.title="Temporarily paused for maintenance";else if(b.title==="Temporarily paused for maintenance")b.removeAttribute("title");
+  }
+  if(session&&paused("membersOnline")&&presence){void presence.close();presence=null;q("#presence-panel").replaceChildren();q("#presence-sidebar-status").textContent="Visibility: Private";}
+  if(session&&!paused("membersOnline")&&!presence)createPresence();
+  if(session&&paused(page)){go("overview",false);notice("That service is temporarily paused for maintenance.");}
+ }
+ maintenance?.subscribe(syncMaintenance);
  q("#member-reload").onclick=()=>page==="membersOnline"?presence?.refresh():page==="suggestions"?refreshSuggestions?.():page==="ranks"?refreshRanks?.():Promise.all([...(page!=="bugs"?[load(true),loadApplications(true)]:[]),...(page==="apply"?[loadForms(true)]:[]),...(page==="bugs"||page==="overview"?[loadBugs(true)]:[])]);q("#more-requests").onclick=()=>Promise.all([...(hasMore?[load(false)]:[]),...(appMore?[loadApplications(false)]:[])]);
  document.querySelectorAll(".mp-nav button").forEach(b=>b.onclick=()=>go(b.dataset.page));
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
@@ -220,7 +238,7 @@
    const auth=await tracking.exchange(code);if(!auth?.access_token)throw Error("No session");const user=await api.user(auth.access_token);
    if(!tracking.uuid(user?.id)||!user.app_metadata?.providers?.includes("discord")&&user.app_metadata?.provider!=="discord")throw Error("Discord required");
    session={access_token:auth.access_token,user};
-   try{presence=window.SilverPresence?.create(auth.access_token,s=>q("#presence-sidebar-status").textContent="Visibility: "+s)||null}catch{presence=null}
+   if(!paused("membersOnline"))createPresence();
    q("#portal-id").textContent=user.id;q("#member-login").hidden=true;q("#member-dashboard").hidden=false;
    expiryTimer=setTimeout(()=>leave("Session expired. Sign in again."),Math.max(1000,(Number(auth.expires_in)||3600)*1000-10000));go("overview",false);await Promise.all([load(true),loadBugs(true),loadApplications(true)]);
   }catch{leave("Discord sign-in could not be verified. Try signing in again.")}
