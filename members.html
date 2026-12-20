@@ -3,10 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<title>Silver Studios | Members Portal</title>
+<title>Silver Studios | Members Portal</title><link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="admin.css?v=4"><link rel="stylesheet" href="members.css?v=4">
-<script src="backend-config.js" defer></script><script src="backend.js?v=4" defer></script><script src="member-tracking.js?v=1" defer></script><script src="bug-reports.js?v=1" defer></script><script src="application-centre.js?v=1" defer></script><script src="members.js?v=4" defer></script>
-  <link rel="icon" type="image/png" href="favicon.png">
+<script src="backend-config.js" defer></script><script src="backend.js?v=4" defer></script><script src="member-tracking.js?v=1" defer></script><script src="bug-reports.js?v=1" defer></script><script src="application-centre.js?v=1" defer></script><script src="group-ranks.js?v=1" defer></script><script src="members.js?v=5" defer></script>
 </head>
 <body>
 <header class="mp-header"><a href="./" class="brand"><span class="mark">S<span>S</span></span><div>SILVER STUDIOS<small>PROJECT LONDON</small></div></a><a class="site-link" href="./">Back to website ↗</a></header>
@@ -29,6 +28,7 @@
         <button type="button" data-page="appeals"><span class="mp-icon" aria-hidden="true">▣</span> My appeals</button>
         <button type="button" data-page="bugs"><span class="mp-icon" aria-hidden="true">⚑</span> Bug reports</button>
         <button type="button" data-page="updates"><span class="mp-icon" aria-hidden="true">◷</span> Recent updates</button>
+        <button type="button" data-page="ranks"><span class="mp-icon" aria-hidden="true">▣</span> My Roblox ranks</button>
         <button type="button" data-page="account"><span class="mp-icon" aria-hidden="true">◎</span> My account</button>
       </nav>
       <div class="mp-side-links">
@@ -103,6 +103,7 @@
         <div id="my-bugs" class="mp-list"></div>
         <button id="more-bugs" type="button" hidden>Load older reports</button>
       </section>
+      <section id="ranks-panel" hidden aria-label="My Roblox ranks"></section>
       <section id="account-panel" hidden aria-label="Account">
         <section class="card mp-account"><h2>Your portal ID</h2><p>Share this ID privately with authorised staff handling your existing application or appeal. It is not a password.</p>
         <div class="mp-id-line"><code id="portal-id"></code><button id="copy-id" type="button">Copy ID</button></div>

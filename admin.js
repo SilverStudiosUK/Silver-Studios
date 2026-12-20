@@ -17,9 +17,9 @@ const sections={
 };
 let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false,rank=null;
 const roleSections={Management:["serverStatus","careers","updates","roadmap","knownIssues"],Ownership:Object.keys(sections),Foundership:Object.keys(sections)};
-const specialTabs={applicationForms:"Application builder",applicationReview:"Application reviews",tracking:"Member tracking",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
+const specialTabs={robloxGroups:"Roblox groups",applicationForms:"Application builder",applicationReview:"Application reviews",tracking:"Member tracking",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
 const editable=()=>roleSections[rank]||[];
-const visibleTabs=()=>[...editable(),...(editable().length?["tracking","bugs","applicationReview"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity"]:[]),...(rank==="Foundership"?["staff","applicationForms"]:[])];
+const visibleTabs=()=>[...editable(),...(editable().length?["tracking","bugs","applicationReview"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity"]:[]),...(rank==="Foundership"?["staff","applicationForms","robloxGroups"]:[])];
 const canPublish=()=>editable().includes(current);
 
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
@@ -39,6 +39,7 @@ function render(){
  tabs.forEach(key=>{const b=make("button","",sections[key]?.label||specialTabs[key]);b.type="button";b.setAttribute("aria-current",String(current===key));b.onclick=()=>{if(busy)return;current=key;render()};nav.append(b)});
  q("#publish").hidden=!canPublish();q("#publish").disabled=busy||!canPublish();
  const view=q("#editor");view.replaceChildren();
+ if(current==="robloxGroups"){const token=session?.access_token;const marker=make("div");view.append(marker);window.SilverGroupRanks.founderView(marker,token,()=>marker.isConnected&&session?.access_token===token&&rank==="Foundership"&&current==="robloxGroups");return}
  if(current==="applicationForms"){renderApplicationForms(view);return}
  if(current==="applicationReview"){renderApplicationReview(view);return}
  if(current==="bugs"){renderBugReports(view);return}
