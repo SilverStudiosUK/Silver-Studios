@@ -18,14 +18,17 @@
    const error=new Error(message);error.status=response.status;throw error;
   }
   if(response.status===204)return null;
-  return response.json();
+  const raw=await response.text();return raw?JSON.parse(raw):null;
  }
  const rowPath="/rest/v1/ss_site_content?id=eq.1&select=content,revision,updated_at";
  window.SilverAPI={
   configured:valid,
   get:async(signal)=>{const rows=await request(rowPath,{signal});if(!Array.isArray(rows)||rows.length!==1)throw Error("Website content row not found. Check setup.");return rows[0]},
   signIn:(email,password)=>request("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}}),
-  signOut:token=>request("/auth/v1/logout",{method:"POST",token}),
+  recover:(email,redirect)=>request("/auth/v1/recover?redirect_to="+encodeURIComponent(redirect),{method:"POST",body:{email}}),
+  user:token=>request("/auth/v1/user",{token}),
+  updatePassword:(token,password)=>request("/auth/v1/user",{method:"PUT",token,body:{password}}),
+  signOut:(token,scope="global")=>request("/auth/v1/logout?scope="+encodeURIComponent(scope),{method:"POST",token}),
   authorized:async(token,uid)=>{const rows=await request("/rest/v1/ss_admins?select=user_id&user_id=eq."+encodeURIComponent(uid),{token});return Array.isArray(rows)&&rows.some(r=>r.user_id===uid)},
   publish:async(token,revision,content)=>{const rows=await request(rowPath+"&revision=eq."+encodeURIComponent(revision),{method:"PATCH",token,body:{content},prefer:"return=representation"});if(!Array.isArray(rows)||rows.length!==1)throw Error("Not saved. Access may have been removed or another admin published changes. Reload before trying again.");return rows[0]}
  };

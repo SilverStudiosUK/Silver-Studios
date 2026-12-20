@@ -11,7 +11,7 @@ const sections={
 let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false;
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 function message(text,good=false){const e=q("#message");e.textContent=text;e.classList.toggle("success",good)}
-function setBusy(value){busy=value;q("#publish").disabled=value;q("#reload").disabled=value;q("#signout").disabled=value;q("#editor").inert=value;q("#tabs").inert=value}
+function setBusy(value){busy=value;q("#publish").disabled=value;q("#reload").disabled=value;q("#signout").disabled=value;q("#change-password").disabled=value;q("#editor").inert=value;q("#tabs").inert=value}
 function change(){dirty=true;q("#revision").textContent="Unpublished changes • current revision "+revision}
 function field(item,[key,label,type],id){const wrap=make("div",type==="textarea"?"wide":""),lab=make("label","",label),inp=make(type==="textarea"?"textarea":type==="select"?"select":"input");lab.htmlFor=id;inp.id=id;
  if(type==="select")STATUS.forEach(s=>{const option=make("option","",s);option.value=s;inp.append(option)});
@@ -32,3 +32,77 @@ q("#reload").onclick=async()=>{if(dirty&&!confirm("Discard unpublished edits and
 q("#signout").onclick=async()=>{if(dirty&&!confirm("Discard unpublished edits and sign out?"))return;setBusy(true);try{if(session)await api.signOut(session.access_token)}catch{}finally{leave();setBusy(false);q("#login-message").textContent="Signed out."}};
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 if(!api.configured){q("#login-message").textContent="Admin panel not connected yet. Follow the installation instructions.";q("#login-button").disabled=true}
+
+// Password management: tokens stay in memory, never in website content or storage.
+let recoveryToken=null,passwordMode="request",passwordBusy=false;
+const passwordNotice=(t,good=false)=>{const el=q("#recovery-message");el.textContent=t;el.classList.toggle("success",good)};
+function clearPasswordForms(){q("#recovery-email-form").reset();q("#new-password-form").reset()}
+function showPassword(mode){
+ passwordMode=mode;clearPasswordForms();passwordNotice("");
+ q("#login").hidden=true;q("#dashboard").hidden=true;q("#recovery").hidden=false;
+ q("#recovery-title").textContent=mode==="change"?"Change password":"Reset your password";
+ q("#recovery-description").textContent=mode==="request"?"Enter the email address of your authorised account.":mode==="change"?"Confirm your current password, then choose a new one.":"Choose a new password for your authorised account.";
+ q("#recovery-email-form").hidden=mode!=="request";
+ q("#new-password-form").hidden=mode==="request";
+ q("#current-password-wrap").hidden=mode!=="change";
+ q("#current-password").disabled=mode!=="change";q("#current-password").required=mode==="change";
+ q("#cancel-recovery").textContent=mode==="change"?"Back to editor":"Back to sign-in";
+}
+function passwordWorking(active){passwordBusy=active;for(const id of ["#send-recovery","#save-password","#cancel-recovery"])q(id).disabled=active}
+q("#forgot-password").disabled=!api.configured;
+q("#forgot-password").onclick=()=>{const email=q("#email").value;showPassword("request");q("#recovery-email").value=email;q("#recovery-email").focus()};
+q("#change-password").onclick=()=>{if(!session||busy||dirty&&!confirm("Changing your password will sign you out and discard unpublished edits. Continue?"))return;showPassword("change");q("#current-password").focus()};
+q("#cancel-recovery").onclick=async()=>{
+ if(passwordBusy)return;
+ const back=passwordMode==="change"&&session;
+ if(recoveryToken){const token=recoveryToken;recoveryToken=null;passwordWorking(true);try{await api.signOut(token,"local")}catch{}finally{passwordWorking(false)}}
+ clearPasswordForms();q("#recovery").hidden=true;
+ if(back){q("#dashboard").hidden=false}else{leave();q("#login-message").textContent=""}
+};
+q("#recovery-email-form").onsubmit=async e=>{
+ e.preventDefault();if(passwordBusy||!api.configured)return;passwordWorking(true);
+ try{await api.recover(q("#recovery-email").value.trim(),location.origin+location.pathname);
+ passwordNotice("If this email is eligible, a reset message will arrive shortly. Check your spam folder. If it does not arrive, contact the project owner.",true)}
+ catch{passwordNotice("Unable to send the reset email. Try again later or contact the project owner to check email delivery settings.")}
+ finally{passwordWorking(false)}
+};
+q("#new-password-form").onsubmit=async e=>{
+ e.preventDefault();if(passwordBusy)return;
+ const next=q("#new-password").value;
+ if(next.length<12||next!==q("#confirm-password").value){passwordNotice("Use at least 12 characters and make sure the two new passwords match.");return}
+ passwordWorking(true);let token=recoveryToken,reauthToken=null;
+ try{
+  if(passwordMode==="change"){
+   if(!session?.user?.email)throw Error("Sign in again first.");
+   const fresh=await api.signIn(session.user.email,q("#current-password").value);
+   reauthToken=fresh.access_token;
+   if(!reauthToken||fresh.user?.id!==session.user.id||!await api.authorized(reauthToken,fresh.user.id))throw Error("Unable to verify your account.");
+   token=reauthToken;
+  }
+  if(!token)throw Error("Request a new recovery email.");
+  const user=await api.user(token);
+  if(!user?.id||!await api.authorized(token,user.id))throw Error("This account is not authorised.");
+  await api.updatePassword(token,next);
+  try{await api.signOut(token)}catch{}
+  recoveryToken=null;clearPasswordForms();q("#recovery").hidden=true;leave();
+  q("#login-message").textContent="Password updated. Sign in with your new password.";
+ }catch(e){
+  if(reauthToken){try{await api.signOut(reauthToken,"local")}catch{}}
+  clearPasswordForms();passwordNotice(e.message||"Unable to update password. Please try again.");
+ }finally{passwordWorking(false)}
+};
+(async function handleRecoveryRedirect(){
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ const token=fragment.get("access_token"),type=fragment.get("type");
+ if(!token&&!fragment.has("error")&&!fragment.has("error_code")&&!fragment.has("refresh_token"))return;
+ // Do not leave bearer credentials in browser history or pass them to another page.
+ history.replaceState(null,"",location.pathname);
+ if(!api.configured||type!=="recovery"||!token){q("#login-message").textContent="This password reset link is invalid or expired. Request a new one.";return}
+ q("#login-button").disabled=true;q("#forgot-password").disabled=true;
+ try{
+  const user=await api.user(token);
+  if(!user?.id||!await api.authorized(token,user.id))throw Error("Not authorised");
+  recoveryToken=token;showPassword("reset");q("#new-password").focus();
+ }catch{q("#login-message").textContent="This password reset link is invalid, expired or not authorised. Request a new one."}
+ finally{q("#login-button").disabled=!api.configured;q("#forgot-password").disabled=!api.configured}
+})();
