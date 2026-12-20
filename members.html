@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Silver Studios | Members Portal</title>
+<link rel="stylesheet" href="admin.css?v=4"><link rel="stylesheet" href="members.css?v=1">
+<script src="backend-config.js" defer></script><script src="backend.js?v=4" defer></script><script src="member-tracking.js?v=1" defer></script><script src="members.js?v=1" defer></script></head>
+<body><header><a href="./" class="brand"><span class="mark">S<span>S</span></span><div>SILVER STUDIOS<small>PROJECT LONDON</small></div></a><a class="site-link" href="./">Back to website</a></header>
+<main>
+<section id="member-login" class="login card"><div class="mp-kicker">MEMBERS PORTAL</div><h1>Track your requests</h1><p>Sign in with Discord to check your own application and appeal progress. You will be redirected to Discord to authorise sign-in.</p><button id="discord-login" class="discord-button" type="button">Continue with Discord</button><p class="hint">No Discord password is entered on this website. Sign-in does not verify server membership or grant staff access.</p><p id="login-status" class="notice" role="status"></p></section>
+<section id="member-dashboard" hidden>
+<div class="top"><div><div class="mp-kicker">PROJECT LONDON</div><h1>My requests</h1><p>Application and appeal tracking</p></div><div class="actions"><button id="member-reload">Refresh</button><button id="member-signout">Sign out</button></div></div>
+<section class="card mp-id"><div><h2>Your portal ID</h2><p>Share this ID privately with authorised staff through your existing application or appeal channel so they can link your request. It is not a password.</p><code id="portal-id"></code></div><button id="copy-id">Copy ID</button></section>
+<p id="member-status" role="status" aria-live="polite"></p>
+<div class="mp-tabs" role="group" aria-label="Filter requests"><button data-kind="All" aria-pressed="true">All requests</button><button data-kind="Application" aria-pressed="false">Applications</button><button data-kind="Appeal" aria-pressed="false">Appeals</button></div>
+<div id="my-requests" class="mp-list" aria-live="polite"></div><button id="more-requests" hidden>Load more</button>
+<p class="hint">Statuses are updated manually by staff. Submit applications and appeals through the existing official channels; this portal is for tracking only. To correct or remove a record, contact the project owner through support.</p>
+</section></main></body></html>

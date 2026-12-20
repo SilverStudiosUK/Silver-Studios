@@ -17,9 +17,9 @@ const sections={
 };
 let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false,rank=null;
 const roleSections={Management:["serverStatus","careers","updates","roadmap","knownIssues"],Ownership:Object.keys(sections),Foundership:Object.keys(sections)};
-const specialTabs={activity:"Activity log",staff:"Staff permissions"};
+const specialTabs={tracking:"Member tracking",activity:"Activity log",staff:"Staff permissions"};
 const editable=()=>roleSections[rank]||[];
-const visibleTabs=()=>[...editable(),...(["Ownership","Foundership"].includes(rank)?["activity"]:[]),...(rank==="Foundership"?["staff"]:[])];
+const visibleTabs=()=>[...editable(),...(editable().length?["tracking"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity"]:[]),...(rank==="Foundership"?["staff"]:[])];
 const canPublish=()=>editable().includes(current);
 
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
@@ -39,6 +39,7 @@ function render(){
  tabs.forEach(key=>{const b=make("button","",sections[key]?.label||specialTabs[key]);b.type="button";b.setAttribute("aria-current",String(current===key));b.onclick=()=>{if(busy)return;current=key;render()};nav.append(b)});
  q("#publish").hidden=!canPublish();q("#publish").disabled=busy||!canPublish();
  const view=q("#editor");view.replaceChildren();
+ if(current==="tracking"){renderTracking(view);return}
  if(current==="staff"){renderStaff(view);return}
  if(current==="activity"){renderActivity(view);return}
  const sec=sections[current];view.append(make("h2","",sec.label));
@@ -206,3 +207,59 @@ q("#new-password-form").onsubmit=async e=>{
  }catch{q("#login-message").textContent="This password reset link is invalid, expired or not authorised. Request a new one."}
  finally{q("#login-button").disabled=!api.configured;q("#forgot-password").disabled=!api.configured}
 })();
+
+// Tracking is private and entirely separate from the public draft.
+function renderTracking(view){
+ const t=window.SilverTracking,token=session.access_token;
+ view.append(make("h2","","Member tracking"),make("p","hint","Management and above. Ask the member for their portal ID privately in their existing request. Confirm the ID with them before creating a record. Keep titles generic; never enter evidence, personal information, private staff notes or sensitive reasons. Updates are visible to the member immediately."));
+ const find=make("form","card fields"),wrap=make("div","wide"),label=make("label","","Member portal ID"),uid=make("input"),search=make("button","primary","Find requests"),create=make("button","","New tracking record");
+ label.htmlFor="track-uid";uid.id="track-uid";uid.required=true;uid.autocomplete="off";uid.placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx";wrap.append(label,uid);search.type="submit";create.type="button";find.append(wrap,search,create);view.append(find);
+ const editor=make("div"),list=make("div","staff-list"),more=make("button","","Load more");more.type="button";more.hidden=true;view.append(editor,list,more);
+ let selectedUid="",offset=0,run=0;
+ const active=()=>view.isConnected&&editor.isConnected&&session?.access_token===token&&current==="tracking";
+ function inputUid(){const id=uid.value.trim().toLowerCase();if(!t?.uuid(id)){message("Enter the exact member portal ID.");return null}return id}
+ function clear(){run++;selectedUid="";offset=0;list.replaceChildren();editor.replaceChildren();more.hidden=true}
+ async function show(id,reset=true){
+  if(reset){selectedUid=id;offset=0;list.replaceChildren();more.hidden=true;}
+  const seq=++run;setBusy(true);message("Loading member requests…");
+  try{
+   const rows=await t.lookup(token,id,offset);
+   if(!active()||run!==seq)return;
+   if(reset)list.append(make("h2","","Requests for "+id));
+   for(const r of rows){
+    const card=make("article","card staff-item"),body=make("div"),edit=make("button","","Update status");
+    body.append(make("span","rank-pill",r.kind+" · "+r.status),make("h2","",r.title),make("p","hint","Updated "+formatDate(r.updated_at)),make("p","uid","Reference: "+r.id));
+    if(r.message)body.append(make("p","hint",r.message));
+    edit.type="button";edit.onclick=()=>{uid.value=id;form(id,r)};card.append(body,edit);list.append(card);
+   }
+   if(reset&&!rows.length)list.append(make("p","","No tracking records found for this ID."));
+   offset+=rows.length;more.hidden=rows.length<25;message("Member requests loaded.",true);
+  }catch(e){if(active()){message(e.message);if(reset)list.replaceChildren();more.hidden=true}}
+  finally{setBusy(false)}
+ }
+ find.onsubmit=e=>{e.preventDefault();if(busy)return;const id=inputUid();if(!id)return;if(editor.children.length&&!confirm("Discard the unsaved tracking form?"))return;editor.replaceChildren();show(id)};
+ uid.oninput=()=>{if(editor.children.length)return;clear()};
+ create.onclick=()=>{if(busy)return;const id=inputUid();if(!id)return;if(editor.children.length&&!confirm("Discard the unsaved tracking form?"))return;clear();form(id,null)};
+ more.onclick=()=>{if(!busy&&selectedUid)show(selectedUid,false)};
+ function form(id,existing){
+  editor.replaceChildren();const f=make("form","card fields"),heading=make("h2","wide",existing?"Update tracking record":"Create tracking record");
+  const idText=make("p","uid wide","Member portal ID: "+id);f.append(heading,idText);
+  const field=(labelText,tag,fieldId)=>{const w=make("div","wide"),l=make("label","",labelText),el=make(tag);l.htmlFor=fieldId;el.id=fieldId;w.append(l,el);f.append(w);return el};
+  const kind=field("Request type","select","track-kind"),title=field("Generic title (e.g. Staff Team application)","input","track-title"),state=field("Current status","select","track-status"),note=field("Update for the member (optional, 500 characters)","textarea","track-note");
+  for(const k of Object.keys(t.stages)){const o=make("option","",k);o.value=k;kind.append(o)}
+  kind.value=existing?.kind||"Application";title.value=existing?.title||"";title.required=true;title.maxLength=100;title.autocomplete="off";note.value=existing?.message||"";note.maxLength=500;
+  const states=()=>{state.replaceChildren();for(const s of t.stages[kind.value]){const o=make("option","",s);o.value=s;state.append(o)}};
+  states();if(existing){state.value=existing.status;kind.disabled=true;title.disabled=true}kind.onchange=states;
+  const saveButton=make("button","primary",existing?"Save tracking update":"Create record"),cancel=make("button","","Cancel");
+  saveButton.type="submit";cancel.type="button";cancel.onclick=()=>{editor.replaceChildren()};f.append(saveButton,cancel);editor.append(f);
+  f.onsubmit=async e=>{
+   e.preventDefault();if(busy||!active())return;
+   if(!confirm("Save this record for member "+id+"? The member can see its title, status and update."))return;
+   setBusy(true);message("Saving tracking record…");
+   try{await t.save(token,{member_id:id,kind:kind.value,title:title.value.trim(),status:state.value,message:note.value.trim()},existing);
+    if(!active())return;editor.replaceChildren();uid.value=id;await show(id);message("Tracking record saved. The member can refresh their portal to see it.",true);
+   }catch(e){message(e.message+" Your unsaved edits are still here.")}
+   finally{setBusy(false)}
+  };
+ }
+}

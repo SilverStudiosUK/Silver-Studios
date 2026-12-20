@@ -212,6 +212,22 @@
   }catch(e){console.warn("Live content unavailable; original content is being shown.")}
   finally{
    clearTimeout(timer);
+   try{
+    const nav=document.querySelector("#navigation");
+    if(nav&&!nav.querySelector('a[href="members.html"]')){
+     const link=make("a","","Members Portal");link.href="members.html";nav.append(link);
+     const css=make("style");css.textContent="@media(min-width:761px){#navigation{flex-wrap:wrap;gap:8px 13px;justify-content:flex-end}#navigation a{white-space:nowrap}}";
+     document.head.append(css);
+    }
+    const support=document.querySelector("#support .support-options");
+    if(support&&!support.querySelector('a[href="members.html"]')){
+     const link=make("a","button secondary","Members Portal");link.href="members.html";support.prepend(link);
+    }
+    const footer=document.querySelector("footer");
+    if(footer&&!footer.querySelector('a[href="members.html"]')){
+     const link=make("a","","Members Portal");link.href="members.html";footer.append(link);
+    }
+   }catch{}
    try{renderStatus(value,unavailable)}catch(e){console.warn("Server status indicator unavailable.")}
    try{renderRoadmap(roadmap,unavailable);if(location.hash==="#roadmap")document.getElementById("roadmap")?.scrollIntoView()}catch(e){console.warn("Roadmap unavailable.")}
    try{renderIssues(knownIssues,unavailable);if(location.hash==="#known-issues")document.getElementById("known-issues")?.scrollIntoView()}catch(e){console.warn("Known issues unavailable.")}
