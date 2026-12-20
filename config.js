@@ -58,22 +58,57 @@ window.SILVER_CONFIG = {
 
     // LEADERSHIP TEAM
     leadership: [
-        {
-            role: "Foundership",
-            name: "To be announced",
-            description: "Studio vision and strategic direction."
-        },
-        {
-            role: "Ownership",
-            name: "To be announced",
-            description: "Community oversight and key decisions."
-        },
-        {
-            role: "Management",
-            name: "To be announced",
-            description: "Daily operations and department leadership."
-        }
-    ],
+    {
+        "role": "Founder",
+        "name": "Shadow ",
+        "description": "Oversees the strategic direction of Silver Studios."
+    },
+    {
+        "role": "Co-Founder",
+        "name": "Luke",
+        "description": "Assists with executive leadership and operations."
+    },
+    {
+        "role": "Ownership",
+        "name": "Brooke",
+        "description": "Oversees the community and its operations."
+    },
+    {
+        "role": "Ownership",
+        "name": "Charlie",
+        "description": "Oversees the community and its operations."
+    },
+    {
+        "role": "Ownership",
+        "name": "Kris",
+        "description": "Oversees the community and its operations."
+    },
+    {
+        "role": "Management",
+        "name": "Tyler",
+        "description": "Oversees staff and departmental operations."
+    },
+    {
+        "role": "Management",
+        "name": "Dragon",
+        "description": "Oversees staff and departmental operations."
+    },
+    {
+        "role": "Management",
+        "name": "Jade",
+        "description": "Oversees staff and departmental operations."
+    },
+    {
+        "role": "Management ",
+        "name": "Most Wanted",
+        "description": "Oversees staff and departmental operations."
+    },
+    {
+        "role": "Management",
+        "name": "TB",
+        "description": "Oversees staff and departmental operations."
+    }
+],
 
     // COMMUNITY RULES
     rules: [
