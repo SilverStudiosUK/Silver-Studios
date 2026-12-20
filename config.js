@@ -16,21 +16,21 @@ window.SILVER_CONFIG = {
             name: "Ownership Team",
             symbol: "O",
             description: "Oversee strategy, community operations and the direction of Silver Studios.",
-            status: "Open",
+            status: "Closed",
             url: "https://docs.google.com/forms/d/e/1FAIpQLSdD2IdI3Dd5EEDRb9rb-FbQDGh0T-c2evN7xH6DpBp_9RoIeA/viewform?usp=header"
         },
         {
             name: "Management Team",
             symbol: "M",
             description: "Lead staff operations, maintain standards and coordinate departments.",
-            status: "Open",
+            status: "Closed",
             url: "https://docs.google.com/forms/d/e/1FAIpQLSdtq0zGimP3Qdi_gw9iLdMtCsy4tLRDnIXYIGzn6-9hw8peyQ/viewform?usp=header"
         },
         {
             name: "Staff Team",
             symbol: "S",
             description: "Moderate the community, enforce rules and assist players.",
-            status: "Open",
+            status: "Closed",
             url: "https://docs.google.com/forms/d/e/1FAIpQLSeiAZzFum3c03gIpjVfpXFVvammujK1uLvrkPHnfRArrsKSiQ/viewform?usp=header"
         },
         {
