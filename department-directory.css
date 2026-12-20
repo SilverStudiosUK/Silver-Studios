@@ -1,0 +1,44 @@
+/* Project London department directory — scoped so existing pages stay unchanged. */
+#department-directory[hidden], [data-dd-nav][hidden], .dd-preview[hidden], .dd-initials[hidden]{display:none!important}
+#department-directory{scroll-margin-top:100px}
+.dd-dept-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px}
+.dd-dept-button{font:inherit;text-align:left;color:inherit;cursor:pointer;width:100%;background:linear-gradient(150deg,#21232d,#15161c);border:1px solid #41424d;border-radius:9px;padding:20px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.dd-dept-button[aria-pressed="true"]{border-color:#e06c81;box-shadow:inset 0 0 0 1px #e06c8155;background:linear-gradient(145deg,#35232e,#1b1c24)}
+.dd-dept-button:hover{border-color:#c57b8a}
+.dd-dept-button strong{font-size:1.12rem;overflow-wrap:anywhere}
+.dd-dept-button p,.dd-description{color:#b7b9c4;overflow-wrap:anywhere;white-space:pre-wrap;margin:0}
+.dd-explore{color:#f58b9c;font-size:.88rem;font-weight:650;margin-top:auto}
+.dd-public-detail{margin-top:23px;border:1px solid #45404a;border-radius:10px;background:rgba(20,21,28,.94);padding:clamp(16px,3vw,30px);min-width:0}
+.dd-dept-heading{display:flex;align-items:center;gap:13px;margin-bottom:12px}
+.dd-dept-heading h3{font-size:clamp(1.3rem,2.8vw,1.9rem);margin:0;overflow-wrap:anywhere}
+.dd-logo,.dd-avatar,.dd-insignia{display:grid;place-items:center;position:relative;overflow:hidden;flex-shrink:0;background:linear-gradient(145deg,#394152,#232832);color:#e5b7c2;font-weight:800;border:1px solid #54515d}
+.dd-logo{width:54px;height:54px;border-radius:10px;font-size:1rem}
+.dd-avatar{width:76px;height:76px;border-radius:50%;font-size:1.3rem;margin:auto}
+.dd-insignia{width:32px;height:32px;border-radius:5px;font-size:.7rem}
+:is(.dd-logo,.dd-avatar,.dd-insignia) img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#22242b}
+.dd-avatar img{object-fit:cover}
+.dd-division-filter{margin:20px 0;max-width:480px}
+.dd-division-filter label,.dd-field{display:grid;gap:6px;font-weight:650}
+.dd-division-filter select,.dd-editor input:not([type=checkbox]),.dd-editor textarea,.dd-editor select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;color:#f2f2f5;background:#14151b;border:1px solid #55515d;border-radius:6px;padding:9px 12px;font:inherit}
+.dd-team-title{font-size:1.22rem;margin:0 0 10px;overflow-wrap:anywhere}
+.dd-rank{margin-top:23px}
+.dd-rank-title{display:flex;gap:10px;align-items:center;font-size:1rem;border-bottom:1px solid #43404a;padding-bottom:10px;margin:0 0 14px;color:#e6c4ce;overflow-wrap:anywhere}
+.dd-personnel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px}
+.dd-person-card{min-width:0;background:linear-gradient(145deg,#22242f,#18191f);border:1px solid #45404b;border-radius:8px;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center}
+.dd-person-card h3{font-size:1.1rem;word-break:break-word;margin:0}
+.dd-person-card .dd-role{margin:0;color:#fa9bac;overflow-wrap:anywhere}
+.dd-person-title{margin:0;color:#b7b9c4;overflow-wrap:anywhere}
+.dd-toolbar,.dd-small-actions,.dd-move-rank{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dd-editor{display:grid;gap:16px}
+.dd-admin-card{display:grid;gap:12px;margin:0}
+.dd-admin-card h3,.dd-member-edit h4{margin:0}
+.dd-admin-card>button{justify-self:start}
+.dd-member-edit{display:grid;gap:12px;background:#171820a8;border:1px solid #484650;border-radius:8px;padding:16px}
+.dd-check{display:flex!important;align-items:flex-start;gap:9px;font-weight:500}
+.dd-check input[type=checkbox]{width:auto!important;margin:4px 0 0;flex-shrink:0;accent-color:#db7488}
+.dd-move-rank select{flex:1;min-width:140px}
+.dd-feedback{min-height:1.4em;color:#e3bbc6;overflow-wrap:anywhere}
+.dd-preview{margin:20px 0;padding:16px;border:1px solid #65515d;border-radius:8px;background:#101114}
+.dd-preview>h3{margin:0 0 16px}
+#department-directory :is(button,select):focus-visible,.dd-editor :is(button,select,input,textarea):focus-visible{outline:2px solid #ff9db0;outline-offset:3px}
+@media(max-width:600px){.dd-toolbar button{flex:1 1 150px}.dd-dept-grid{grid-template-columns:1fr}.dd-personnel{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}.dd-person-card{padding:14px 8px}.dd-avatar{width:62px;height:62px}}
