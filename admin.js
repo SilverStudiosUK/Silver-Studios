@@ -1,0 +1,34 @@
+"use strict";
+const q=s=>document.querySelector(s),copy=o=>JSON.parse(JSON.stringify(o)),api=window.SilverAPI;
+const STATUS=["Open","Closed","Closing soon","Opening soon","To be confirmed"];
+const sections={
+ links:{label:"Website links",fields:[["roblox","Roblox game"],["discord","Discord invite"],["rules","Handbook"],["support","Support"],["appeals","Appeals"]]},
+ careers:{label:"Applications",fields:[["name","Team"],["symbol","Icon / short label"],["description","Description","textarea"],["status","Status","select"],["url","Application link"]],defaults:{name:"New team",symbol:"S",description:"",status:"Closed",url:""}},
+ leadership:{label:"Leadership",fields:[["role","Rank"],["name","Public username"],["description","Responsibilities","textarea"]],defaults:{role:"New role",name:"To be announced",description:""}},
+ rules:{label:"Community rules",fields:[["title","Rule title"],["detail","Rule details","textarea"]],defaults:{title:"New rule",detail:""}},
+ updates:{label:"Announcements & updates",fields:[["tag","Category"],["title","Title"],["description","Message","textarea"],["date","Publication date"],["url","Optional link"]],defaults:{tag:"Announcements",title:"New update",description:"",date:"",url:""}}
+};
+let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false;
+const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+function message(text,good=false){const e=q("#message");e.textContent=text;e.classList.toggle("success",good)}
+function setBusy(value){busy=value;q("#publish").disabled=value;q("#reload").disabled=value;q("#signout").disabled=value;q("#editor").inert=value;q("#tabs").inert=value}
+function change(){dirty=true;q("#revision").textContent="Unpublished changes • current revision "+revision}
+function field(item,[key,label,type],id){const wrap=make("div",type==="textarea"?"wide":""),lab=make("label","",label),inp=make(type==="textarea"?"textarea":type==="select"?"select":"input");lab.htmlFor=id;inp.id=id;
+ if(type==="select")STATUS.forEach(s=>{const option=make("option","",s);option.value=s;inp.append(option)});
+ if(!type&&(key==="url"||current==="links")){inp.type="url";inp.placeholder="https://..."}
+ inp.value=item[key]||"";inp.addEventListener("input",()=>{item[key]=inp.value;change()});wrap.append(lab,inp);return wrap}
+function render(){const nav=q("#tabs");nav.replaceChildren();Object.entries(sections).forEach(([key,data])=>{const b=make("button","",data.label);b.type="button";b.setAttribute("aria-current",String(current===key));b.onclick=()=>{current=key;render()};nav.append(b)});
+ const view=q("#editor");view.replaceChildren();const sec=sections[current];view.append(make("h2","",sec.label));
+ if(current==="links"){const card=make("div","card fields");sec.fields.forEach(f=>card.append(field(draft.links,f,"link-"+f[0])));view.append(card);return}
+ const list=draft[current];list.forEach((item,i)=>{const card=make("article","card entry"),head=make("div","item-head"),title=make("h2","",item.name||item.title||item.role||"Item "+(i+1)),remove=make("button","remove","Remove");remove.type="button";remove.onclick=()=>{list.splice(i,1);change();render()};head.append(title,remove);card.append(head);const fields=make("div","fields");sec.fields.forEach(f=>fields.append(field(item,f,current+"-"+i+"-"+f[0])));card.append(fields);view.append(card)});
+ const add=make("button","add","Add another entry");add.type="button";add.onclick=()=>{list.push(copy(sec.defaults));change();render()};view.append(add)}
+function safeLink(s){if(!s)return true;try{return new URL(s).protocol==="https:"}catch{return false}}
+function validate(){if(!window.SilverContentValid(draft))throw Error("Content structure invalid.");for(const v of Object.values(draft.links))if(!safeLink(v))throw Error("Website links must be blank or valid HTTPS URLs.");for(const k of ["careers","updates"])for(const item of draft[k])if(!safeLink(item.url))throw Error("All application and update links must be blank or valid HTTPS URLs.");if(draft.careers.some(c=>!c.name.trim()||!STATUS.includes(c.status)||c.status==="Open"&&!c.url))throw Error("Every open application needs a name and a valid form link.");if(draft.leadership.some(l=>!l.role.trim()||!l.name.trim())||draft.rules.some(r=>!r.title.trim()||!r.detail.trim())||draft.updates.some(u=>!u.title.trim()||!u.description.trim()))throw Error("Fill in all leadership names, rules and announcement titles and messages.");}
+async function load(){const row=await api.get();revision=row.revision;const data=row.content===null?window.SILVER_CONFIG:row.content;if(!window.SilverContentValid(data))throw Error("Current website config could not be loaded safely.");draft=copy(data);dirty=false;q("#revision").textContent="Published revision "+revision+(row.content===null?" • initial content from config.js":"");render()}
+function leave(){session=null;draft=null;dirty=false;q("#dashboard").hidden=true;q("#login").hidden=false;q("#login-form").reset();q("#editor").replaceChildren();q("#tabs").replaceChildren()}
+q("#login-form").addEventListener("submit",async e=>{e.preventDefault();q("#login-button").disabled=true;q("#login-message").textContent="Signing in…";try{const s=await api.signIn(q("#email").value,q("#password").value);q("#password").value="";if(!s.access_token||!s.user?.id||!await api.authorized(s.access_token,s.user.id))throw Error("This account is not authorised to manage Silver Studios.");session=s;await load();q("#login").hidden=true;q("#dashboard").hidden=false;message("Ready to edit.");}catch(err){leave();q("#login-message").textContent=err.message}finally{q("#login-button").disabled=!api.configured}});
+q("#publish").onclick=async()=>{if(busy||!session)return;setBusy(true);try{validate();const data=copy(draft);const r=await api.publish(session.access_token,revision,data);revision=r.revision;dirty=false;q("#revision").textContent="Published revision "+revision;message("Saved and published. Visitors see the new content when they reload.",true)}catch(e){message(e.message)}finally{setBusy(false)}};
+q("#reload").onclick=async()=>{if(dirty&&!confirm("Discard unpublished edits and reload the current version?"))return;setBusy(true);try{await load();message("Current content loaded.",true)}catch(e){message(e.message)}finally{setBusy(false)}};
+q("#signout").onclick=async()=>{if(dirty&&!confirm("Discard unpublished edits and sign out?"))return;setBusy(true);try{if(session)await api.signOut(session.access_token)}catch{}finally{leave();setBusy(false);q("#login-message").textContent="Signed out."}};
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+if(!api.configured){q("#login-message").textContent="Admin panel not connected yet. Follow the installation instructions.";q("#login-button").disabled=true}
