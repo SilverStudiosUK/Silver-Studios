@@ -114,22 +114,107 @@
   }
   show("All");section.append(make("p","rm-note","Progress is updated manually. Estimated dates may change."));
  }
+ // Known issues are public summaries, not member reports or support tickets.
+ const issueStates={
+  "Investigating":{color:"#f6cf87",bg:"#362a1a"},
+  "Confirmed":{color:"#ffc09b",bg:"#37271f"},
+  "Fix in progress":{color:"#a9c7ff",bg:"#202941"},
+  "Monitoring":{color:"#d7b9ff",bg:"#302346"},
+  "Resolved":{color:"#8ce4ae",bg:"#173326"}
+ };
+ const impactLevels={
+  "Low":{color:"#c5c7d0",bg:"#282b33",order:0},
+  "Medium":{color:"#f6cf87",bg:"#362a1a",order:1},
+  "High":{color:"#ffc09b",bg:"#37271f",order:2},
+  "Critical":{color:"#ffa8b1",bg:"#3a2029",order:3}
+ };
+ function issueValid(item){return item&&typeof item.title==="string"&&typeof item.description==="string"&&Object.hasOwn(issueStates,item.status)&&Object.hasOwn(impactLevels,item.severity)&&typeof item.workaround==="string"&&typeof item.date==="string"}
+ function renderIssues(value,unavailable){
+  const main=document.querySelector("main");if(!main||document.getElementById("known-issues"))return;
+  const section=make("section","section ss-issues");section.id="known-issues";section.setAttribute("aria-labelledby","issues-heading");
+  const head=make("div","section-head"),intro=make("div");
+  intro.append(make("div","eyebrow","PROJECT LONDON"));const title=make("h2","","Known issues");title.id="issues-heading";
+  intro.append(title,make("p","","Current game issues, ongoing fixes and resolved problems."));head.append(intro);section.append(head);
+  const support=window.SILVER_CONFIG?.links?.support;
+  try{const url=new URL(support);if(url.protocol==="https:"){const a=make("a","button secondary small","Report an issue");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";head.append(a)}}catch{}
+  const style=make("style");style.textContent=`
+   .ss-issues .is-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+   .ss-issues .is-stat{padding:16px 18px;border:1px solid #363943;background:#17191f;border-radius:7px;min-width:0}
+   .ss-issues .is-stat strong{display:block;font-size:1.8rem;line-height:1.2;color:#f0f1f5}
+   .ss-issues .is-stat span{font-size:.86rem;color:#b8bac3}
+   .ss-issues .is-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:20px}
+   .is-filter{font:inherit;font-size:.86rem;font-weight:650;border:1px solid #41444d;border-radius:5px;background:#1d2026;color:#d1d3dc;padding:8px 12px;cursor:pointer}
+   .is-filter[aria-pressed=true]{background:#48242d;color:#fff;border-color:#ef6673}
+   .is-search{font:inherit;font-size:.93rem;color:#f0f1f5;background:#17191f;border:1px solid #41444d;border-radius:5px;padding:9px 12px;min-width:0;width:100%;max-width:260px}
+   .is-search:focus-visible{outline:2px solid #ff8390;outline-offset:2px}
+   .is-list{display:grid;gap:12px}
+   .is-card{background:linear-gradient(145deg,#1b1d24,#14161b);border:1px solid #373943;border-left:3px solid #5d626f;border-radius:7px;padding:18px 20px;min-width:0;display:grid;gap:10px}
+   .is-cardtop{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:8px}
+   .is-card h3{font-size:1.15rem;line-height:1.35;margin:0;overflow-wrap:anywhere}
+   .is-badges{display:flex;gap:7px;flex-wrap:wrap}
+   .is-chip{font-size:.8rem;font-weight:700;padding:4px 9px;border:1px solid currentColor;border-radius:5px}
+   .ss-issues .is-card p{max-width:none;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.93rem}
+   .is-workaround{border-left:2px solid #525764;background:#20232a;padding:10px 12px;border-radius:3px}
+   .is-workaround strong{display:block;font-size:.82rem;margin-bottom:4px;color:#dedfe5}
+   .is-date{font-size:.82rem;color:#afb2bb}
+   @media(max-width:600px){.ss-issues .is-stat{padding:12px 8px}.ss-issues .is-stat strong{font-size:1.45rem}.ss-issues .is-stat span{font-size:.76rem}.is-card{padding:15px}.is-search{max-width:none}}
+  `;document.head.append(style);
+  const roadmap=document.getElementById("roadmap")||document.querySelector("#roadmap"),updates=document.querySelector("#updates");
+  const preceding=roadmap||updates;
+  if(preceding){preceding.after(section);const link=make("a","button secondary small","Known issues");link.href="#known-issues";(preceding.querySelector(".section-head")||preceding).append(link)}
+  else main.append(section);
+  if(unavailable){section.append(make("p","empty","The latest known issues could not be retrieved. Please check back shortly."));return}
+  const list=Array.isArray(value)?value.filter(issueValid).slice(0,60):[];
+  if(!list.length){section.append(make("p","empty","No known issues have been published yet."));return}
+  const stats=make("div","is-stats");
+  for(const [label,count] of [["Active issues",list.filter(x=>x.status!=="Resolved").length],["Fix in progress",list.filter(x=>x.status==="Fix in progress").length],["Resolved",list.filter(x=>x.status==="Resolved").length]]){
+   const stat=make("div","is-stat");stat.append(make("strong","",String(count)),make("span","",label));stats.append(stat);
+  }
+  section.append(stats);
+  const controls=make("div","is-controls"),search=make("input","is-search");search.type="search";search.placeholder="Search known issues";search.setAttribute("aria-label","Search known issues");
+  const filters=make("div","is-controls");filters.style.marginBottom="0";filters.setAttribute("role","group");filters.setAttribute("aria-label","Filter issue status");controls.append(search,filters);
+  const results=make("div","is-list");results.setAttribute("aria-live","polite");section.append(controls,results);
+  let selected="All";
+  function show(){
+   results.replaceChildren();const query=search.value.trim().toLowerCase();
+   const items=list.filter(x=>(selected==="All"||selected==="Active"&&x.status!=="Resolved"||x.status===selected)&&(!query||(x.title+" "+x.description+" "+x.status+" "+x.severity+" "+x.workaround).toLowerCase().includes(query)));
+   items.sort((a,b)=>Number(a.status==="Resolved")-Number(b.status==="Resolved")||impactLevels[b.severity].order-impactLevels[a.severity].order||b.date.localeCompare(a.date));
+   for(const issue of items){
+    const card=make("article","is-card");card.style.borderLeftColor=issueStates[issue.status].color;
+    const top=make("div","is-cardtop"),badges=make("div","is-badges");
+    for(const [label,colors] of [[issue.status,issueStates[issue.status]],[issue.severity+" impact",impactLevels[issue.severity]]]){
+     const chip=make("span","is-chip",label);chip.style.color=colors.color;chip.style.backgroundColor=colors.bg;badges.append(chip);
+    }
+    top.append(make("h3","",issue.title),badges);card.append(top,make("p","",issue.description));
+    if(issue.workaround.trim()){const workaround=make("div","is-workaround");workaround.append(make("strong","","Temporary workaround"),make("p","",issue.workaround));card.append(workaround)}
+    const date=roadmapDate(issue.date);if(date)card.append(make("span","is-date","Last updated: "+date));
+    results.append(card);
+   }
+   if(!items.length)results.append(make("p","empty","No issues match your search or filter."));
+   for(const b of filters.children)b.setAttribute("aria-pressed",String(b.dataset.status===selected));
+  }
+  for(const state of ["All","Active",...Object.keys(issueStates)]){
+   const button=make("button","is-filter",state);button.type="button";button.dataset.status=state;button.onclick=()=>{selected=state;show()};filters.append(button);
+  }
+  search.addEventListener("input",show);show();
+ }
  (async()=>{
-  let timer,unavailable=true,value,roadmap;
+  let timer,unavailable=true,value,roadmap,knownIssues;
   try{
    if(window.SilverAPI?.configured){
     const controller=new AbortController();
     timer=setTimeout(()=>controller.abort(),5000);
     const row=await window.SilverAPI.get(controller.signal);
     if(window.SilverContentValid(row.content)){
-     window.SILVER_CONFIG=row.content;value=row.content.serverStatus;roadmap=row.content.roadmap;unavailable=false;
-    }else if(row.content===null){unavailable=false;value=window.SILVER_CONFIG?.serverStatus;roadmap=window.SILVER_CONFIG?.roadmap}
+     window.SILVER_CONFIG=row.content;value=row.content.serverStatus;roadmap=row.content.roadmap;knownIssues=row.content.knownIssues;unavailable=false;
+    }else if(row.content===null){unavailable=false;value=window.SILVER_CONFIG?.serverStatus;roadmap=window.SILVER_CONFIG?.roadmap;knownIssues=window.SILVER_CONFIG?.knownIssues}
    }
   }catch(e){console.warn("Live content unavailable; original content is being shown.")}
   finally{
    clearTimeout(timer);
    try{renderStatus(value,unavailable)}catch(e){console.warn("Server status indicator unavailable.")}
    try{renderRoadmap(roadmap,unavailable);if(location.hash==="#roadmap")document.getElementById("roadmap")?.scrollIntoView()}catch(e){console.warn("Roadmap unavailable.")}
+   try{renderIssues(knownIssues,unavailable);if(location.hash==="#known-issues")document.getElementById("known-issues")?.scrollIntoView()}catch(e){console.warn("Known issues unavailable.")}
    const s=document.createElement("script");s.src="app.js";document.body.append(s);
   }
  })();
