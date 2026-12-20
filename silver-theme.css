@@ -1,0 +1,192 @@
+/* Silver Studios — London After Dark. Load after the existing page styles.
+   This file changes appearance only; no HTML structure, scripts, roles or data. */
+
+/* Recognise the three existing pages from their unique elements.
+   Explicit body classes are also supported if needed. */
+:is(body.home-theme,body.member-theme,body.admin-theme,
+    body:has(#home.hero),body:has(.mp-header),body:has(#dashboard)){
+  min-height:100vh;
+  isolation:isolate;
+  background:#101114;
+}
+:is(body.home-theme,body.member-theme,body.admin-theme,
+    body:has(#home.hero),body:has(.mp-header),body:has(#dashboard))::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:var(--ss-theme-background,#101114);
+}
+
+/* HOME — Cinematic London */
+:is(body.home-theme,body:has(#home.hero)){
+  --ss-theme-background:
+    linear-gradient(90deg,rgba(10,12,17,.86) 0%,rgba(10,13,19,.58) 52%,rgba(11,12,16,.28) 100%),
+    linear-gradient(180deg,#1011140d 0%,#10111412 68%,#101114b0 100%),
+    url("london-after-dark.png") center center / cover no-repeat,
+    #101114;
+}
+:is(body.home-theme,body:has(#home.hero)) .hero::before{background:none}
+:is(body.home-theme,body:has(#home.hero)) .header{
+  background:rgba(12,13,17,.91);
+  border-color:#6d394680;
+}
+:is(body.home-theme,body:has(#home.hero)) .quick-strip{
+  background:#15171ddd;
+  border-color:#67414b;
+}
+:is(body.home-theme,body:has(#home.hero)) .hero-art{
+  border-color:#81555b;
+  box-shadow:0 22px 72px #000b,0 0 32px #d2253928;
+}
+:is(body.home-theme,body:has(#home.hero)) .section{
+  border-color:#8f697d40;
+}
+:is(body.home-theme,body:has(#home.hero)) .hero h1 em{
+  color:#f04456;
+  text-shadow:0 5px 30px #f02c4630;
+}
+:is(body.home-theme,body:has(#home.hero)) :is(.hero p,.section p){
+  color:#dbdce4;
+}
+:is(body.home-theme,body:has(#home.hero)) :is(.career-card,.leader-card,.update-card){
+  background:linear-gradient(150deg,#1b1d24f2,#131519ed);
+  border-color:#62444f;
+}
+:is(body.home-theme,body:has(#home.hero)) :is(.about,.rule-layout){
+  text-shadow:0 1px 6px #000;
+}
+:is(body.home-theme,body:has(#home.hero)) footer{color:#d7d7e0}
+
+/* MEMBERS — Dark Glass */
+:is(body.member-theme,body:has(.mp-header)){
+  --ss-theme-background:
+    linear-gradient(90deg,#0e1015e6 0%,#11141ba6 55%,#10121a74 100%),
+    linear-gradient(180deg,#10111426 0%,#10111410 65%,#10111478 100%),
+    url("london-after-dark.png") center center / cover no-repeat,
+    #101114;
+}
+:is(body.member-theme,body:has(.mp-header)) .mp-header{
+  background:#101116e8;
+  border-color:#7e37467d;
+}
+:is(body.member-theme,body:has(.mp-header)) :is(.mp-sidebar,.card){
+  background:#191c23e8;
+  border-color:#84606d85;
+  box-shadow:0 8px 24px #0003;
+}
+:is(body.member-theme,body:has(.mp-header)) .mp-stat{
+  background:linear-gradient(145deg,#39262ee8,#171a22e8);
+  border-color:#885463a0;
+}
+:is(body.member-theme,body:has(.mp-header)) .mp-stat-icon{
+  background:#4a2c39;
+  border-color:#a16b7b;
+}
+:is(body.member-theme,body:has(.mp-header)) .mp-nav button[aria-current=page]{
+  background:#472836;
+  border-color:#ad6577;
+}
+:is(body.member-theme,body:has(.mp-header)) :is(.mp-shortcuts button,.mp-shortcuts a){
+  background:#22242de8;
+  border-color:#5c4954;
+}
+:is(body.member-theme,body:has(.mp-header)) .mp-top{
+  padding-block:12px;
+}
+:is(body.member-theme,body:has(.mp-header)) .mp-top p{
+  color:#d3d3de;
+}
+:is(body.member-theme,body:has(.mp-header)) .mp-content .actions button{
+  background:#20222ce8;
+}
+:is(body.member-theme,body:has(.mp-header)) :is(.mp-stat-link,.mp-footnote,.hint){
+  color:#c4c2d0;
+}
+:is(body.member-theme,body:has(.mp-header)) .mp-request{
+  border-left-color:#e76a80;
+}
+:is(body.member-theme,body:has(.mp-header)) .mp-content :is(h1,.mp-list-section> .item-head>h2){
+  text-shadow:0 1px 8px #000;
+}
+
+/* ADMIN — Executive Dark */
+:is(body.admin-theme,body:has(#dashboard)){
+  --ss-theme-background:
+    linear-gradient(45deg,transparent 23%,#d875861a 23.1%,transparent 23.3%,transparent 68%,#d875861a 68.1%,transparent 68.3%),
+    linear-gradient(90deg,#d3cad10b 1px,transparent 1px) 0 0 / 52px 52px,
+    linear-gradient(0deg,#d3cad10b 1px,transparent 1px) 0 0 / 52px 52px,
+    radial-gradient(ellipse at 100% 15%,#542734 0%,transparent 48%),
+    radial-gradient(ellipse at 0% 85%,#36202d 0%,transparent 45%),
+    linear-gradient(140deg,#171922,#0e1015 65%);
+}
+:is(body.admin-theme,body:has(#dashboard)) header{
+  background:#111218eb;
+  border-color:#6b3c477d;
+}
+:is(body.admin-theme,body:has(#dashboard)) .card{
+  background:#191b23ed;
+  border-color:#5c3f4c;
+  box-shadow:0 14px 38px #0004;
+}
+:is(body.admin-theme,body:has(#dashboard)) #tabs button{
+  background:#20232bf0;
+  border-color:#50444f;
+}
+:is(body.admin-theme,body:has(#dashboard)) #tabs button[aria-current=true]{
+  background:linear-gradient(100deg,#792b3b,#472531);
+  border-color:#e8788d;
+}
+:is(body.admin-theme,body:has(#dashboard)) #editor>h2{
+  font-size:1.2rem;
+}
+:is(body.admin-theme,body:has(#dashboard)) :is(textarea,select,input){
+  background:#14161df2;
+  border-color:#654c58;
+}
+:is(body.admin-theme,body:has(#dashboard)) #message{color:#e9b5bb}
+
+/* Use the existing favicon as the header mark, matching the approved mockups.
+   Existing text brand and accessible labels stay intact. */
+:is(body.home-theme,body:has(#home.hero)) .brand-mark,
+:is(body.member-theme,body.admin-theme,body:has(.mp-header),body:has(#dashboard)) .brand .mark{
+  display:block;
+  width:44px;
+  height:44px;
+  flex:0 0 44px;
+  padding:0;
+  background:#18191e url("favicon.png") center / cover no-repeat;
+  border:1px solid #60414d;
+  border-radius:6px;
+  color:transparent;
+  font-size:0;
+  letter-spacing:0;
+  transform:none;
+}
+:is(body.home-theme,body:has(#home.hero)) .brand-mark span,
+:is(body.member-theme,body.admin-theme,body:has(.mp-header),body:has(#dashboard)) .brand .mark span{
+  display:none;
+}
+
+/* Keep content readable on small screens without altering existing breakpoints. */
+@media(max-width:760px){
+  :is(body.home-theme,body:has(#home.hero)){
+    --ss-theme-background:
+      linear-gradient(#101114a8,#101114d9),
+      url("london-after-dark.png") 58% center / cover no-repeat,#101114;
+  }
+  :is(body.member-theme,body:has(.mp-header)){
+    --ss-theme-background:
+      linear-gradient(#101114c7,#101114d9),
+      url("london-after-dark.png") 58% center / cover no-repeat,#101114;
+  }
+}
+
+/* Preserve system high-contrast preferences and existing keyboard focus rules. */
+@media(forced-colors:active){
+  :is(body.home-theme,body.member-theme,body.admin-theme,
+      body:has(#home.hero),body:has(.mp-header),body:has(#dashboard))::before{
+    display:none;
+  }
+}
