@@ -1,26 +1,51 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<title>Silver Studios | Members Portal</title><link rel="icon" type="image/png" href="favicon.png">
-<link rel="stylesheet" href="admin.css?v=4"><link rel="stylesheet" href="members.css?v=4">
-<script src="backend-config.js" defer></script><script src="backend.js?v=4" defer></script><script src="member-tracking.js?v=1" defer></script><script src="bug-reports.js?v=1" defer></script><script src="application-centre.js?v=1" defer></script><script src="group-ranks.js?v=1" defer></script><link rel="stylesheet" href="website-suggestions.css?v=1"><script src="website-suggestions.js?v=1" defer></script><script src="members.js?v=6" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Silver Studios | Members Portal</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="admin.css?v=4">
+<link rel="stylesheet" href="members.css?v=4">
+<script src="backend-config.js" defer></script>
+<script src="backend.js?v=4" defer></script>
+<script src="member-tracking.js?v=1" defer></script>
+<script src="bug-reports.js?v=1" defer></script>
+<script src="application-centre.js?v=1" defer></script>
+<script src="group-ranks.js?v=1" defer></script>
+<link rel="stylesheet" href="website-suggestions.css?v=1">
+<script src="website-suggestions.js?v=1" defer></script>
+<script src="members.js?v=6" defer></script>
+<link rel="stylesheet" href="silver-theme.css?v=1">
 </head>
+
 <body>
-<header class="mp-header"><a href="./" class="brand"><span class="mark">S<span>S</span></span><div>SILVER STUDIOS<small>PROJECT LONDON</small></div></a><a class="site-link" href="./">Back to website ↗</a></header>
+<header class="mp-header">
+<a href="./" class="brand">
+<span class="mark">S<span>S</span></span>
+<div>SILVER STUDIOS<small>PROJECT LONDON</small></div>
+</a>
+<a class="site-link" href="./">Back to website ↗</a>
+</header>
+
 <main class="mp-main">
+
 <section id="member-login" class="login card mp-login">
-  <div class="mp-kicker">MEMBERS PORTAL</div><h1>Your community dashboard</h1>
+  <div class="mp-kicker">MEMBERS PORTAL</div>
+  <h1>Your community dashboard</h1>
   <p>Sign in with Discord to view your application and appeal progress and the latest updates from staff.</p>
   <button id="discord-login" class="discord-button" type="button">Continue with Discord</button>
   <p class="hint">No Discord password is entered on this website. Signing in does not verify server membership or grant staff access.</p>
   <p id="login-status" class="notice" role="status"></p>
 </section>
+
 <section id="member-dashboard" hidden>
   <div class="mp-shell">
     <aside class="mp-sidebar">
       <div class="mp-side-title">Members Portal</div>
+
       <nav class="mp-nav" aria-label="Member dashboard">
         <button type="button" data-page="overview" aria-current="page"><span class="mp-icon" aria-hidden="true">▦</span> Overview</button>
         <button type="button" data-page="apply"><span class="mp-icon" aria-hidden="true">＋</span> Apply for a role</button>
@@ -32,44 +57,114 @@
         <button type="button" data-page="suggestions"><span class="mp-icon" aria-hidden="true">✦</span> Website suggestions</button>
         <button type="button" data-page="account"><span class="mp-icon" aria-hidden="true">◎</span> My account</button>
       </nav>
+
       <div class="mp-side-links">
         <div class="mp-side-title">Community</div>
-        <a href="./#careers">Departments & careers ↗</a>
+        <a href="./#careers">Departments &amp; careers ↗</a>
         <a href="./#roadmap">Development roadmap ↗</a>
         <a href="./#known-issues">Known issues ↗</a>
         <a href="./#support">Support ↗</a>
       </div>
-      <div class="mp-side-bottom"><span class="mp-auth-dot"></span> Discord signed in</div>
+
+      <div class="mp-side-bottom">
+        <span class="mp-auth-dot"></span> Discord signed in
+      </div>
     </aside>
+
     <div class="mp-content">
       <div class="mp-top">
-        <div><div class="mp-kicker">PROJECT LONDON</div><h1 id="page-title" tabindex="-1">Welcome to your dashboard</h1><p id="page-subtitle">Keep track of your requests and the latest staff updates.</p></div>
-        <div class="actions"><button id="member-reload" type="button">Refresh</button><button id="member-signout" type="button">Sign out</button></div>
+        <div>
+          <div class="mp-kicker">PROJECT LONDON</div>
+          <h1 id="page-title" tabindex="-1">Welcome to your dashboard</h1>
+          <p id="page-subtitle">Keep track of your requests and the latest staff updates.</p>
+        </div>
+        <div class="actions">
+          <button id="member-reload" type="button">Refresh</button>
+          <button id="member-signout" type="button">Sign out</button>
+        </div>
       </div>
+
       <p id="member-status" class="mp-status" role="status" aria-live="polite"></p>
+
       <section id="overview-panel" aria-label="Dashboard overview">
+
         <div class="mp-stats">
-          <button class="mp-stat" type="button" data-go="applications"><span class="mp-stat-icon" aria-hidden="true">▤</span><span>Active applications</span><strong id="count-applications">—</strong><span class="mp-stat-link">View applications →</span></button>
-          <button class="mp-stat" type="button" data-go="appeals"><span class="mp-stat-icon" aria-hidden="true">▣</span><span>Active appeals</span><strong id="count-appeals">—</strong><span class="mp-stat-link">View appeals →</span></button>
-          <button class="mp-stat" type="button" data-go="bugs"><span class="mp-stat-icon" aria-hidden="true">⚑</span><span>Open bug reports</span><strong id="count-bugs">—</strong><span class="mp-stat-link">View bug reports →</span></button>
-          <button class="mp-stat" type="button" data-go="completed"><span class="mp-stat-icon" aria-hidden="true">✓</span><span>Closed requests</span><strong id="count-completed">—</strong><span class="mp-stat-link">View resolved requests →</span></button>
-          <button class="mp-stat" type="button" data-go="updates"><span class="mp-stat-icon" aria-hidden="true">◷</span><span>Updated in last 7 days</span><strong id="count-updates">—</strong><span class="mp-stat-link">View recent updates →</span></button>
+
+          <button class="mp-stat" type="button" data-go="applications">
+            <span class="mp-stat-icon" aria-hidden="true">▤</span>
+            <span>Active applications</span>
+            <strong id="count-applications">—</strong>
+            <span class="mp-stat-link">View applications →</span>
+          </button>
+
+          <button class="mp-stat" type="button" data-go="appeals">
+            <span class="mp-stat-icon" aria-hidden="true">▣</span>
+            <span>Active appeals</span>
+            <strong id="count-appeals">—</strong>
+            <span class="mp-stat-link">View appeals →</span>
+          </button>
+
+          <button class="mp-stat" type="button" data-go="bugs">
+            <span class="mp-stat-icon" aria-hidden="true">⚑</span>
+            <span>Open bug reports</span>
+            <strong id="count-bugs">—</strong>
+            <span class="mp-stat-link">View bug reports →</span>
+          </button>
+
+          <button class="mp-stat" type="button" data-go="completed">
+            <span class="mp-stat-icon" aria-hidden="true">✓</span>
+            <span>Closed requests</span>
+            <strong id="count-completed">—</strong>
+            <span class="mp-stat-link">View resolved requests →</span>
+          </button>
+
+          <button class="mp-stat" type="button" data-go="updates">
+            <span class="mp-stat-icon" aria-hidden="true">◷</span>
+            <span>Updated in last 7 days</span>
+            <strong id="count-updates">—</strong>
+            <span class="mp-stat-link">View recent updates →</span>
+          </button>
+
         </div>
+
         <p id="count-note" class="hint" hidden></p>
+
         <div class="mp-overview-grid">
-          <section class="card mp-panel"><div class="item-head"><h2>Recent updates</h2><button type="button" class="mp-link-btn" data-go="updates">View all →</button></div><div id="recent-preview" class="mp-update-list"></div></section>
-          <section class="card mp-panel"><h2>Community shortcuts</h2><div class="mp-shortcuts">
-            <button type="button" data-go="apply"><span>Apply for a role</span><span aria-hidden="true">→</span></button>
-            <button type="button" data-go="bugs"><span>Report a game bug</span><span aria-hidden="true">→</span></button>
-            <button type="button" data-go="account"><span>My portal ID</span><span aria-hidden="true">→</span></button>
-            <a href="./#careers">Explore departments <span aria-hidden="true">↗</span></a>
-            <a href="./#known-issues">Known issues <span aria-hidden="true">↗</span></a>
-            <a href="./#roadmap">Development roadmap <span aria-hidden="true">↗</span></a>
-            <a href="./#support">Contact support <span aria-hidden="true">↗</span></a>
-          </div></section>
+
+          <section class="card mp-panel">
+            <div class="item-head">
+              <h2>Recent updates</h2>
+              <button type="button" class="mp-link-btn" data-go="updates">View all →</button>
+            </div>
+            <div id="recent-preview" class="mp-update-list"></div>
+          </section>
+
+          <section class="card mp-panel">
+            <h2>Community shortcuts</h2>
+
+            <div class="mp-shortcuts">
+              <button type="button" data-go="apply"><span>Apply for a role</span><span aria-hidden="true">→</span></button>
+              <button type="button" data-go="bugs"><span>Report a game bug</span><span aria-hidden="true">→</span></button>
+              <button type="button" data-go="account"><span>My portal ID</span><span aria-hidden="true">→</span></button>
+              <a href="./#careers">Explore departments <span aria-hidden="true">↗</span></a>
+              <a href="./#known-issues">Known issues <span aria-hidden="true">↗</span></a>
+              <a href="./#roadmap">Development roadmap <span aria-hidden="true">↗</span></a>
+              <a href="./#support">Contact support <span aria-hidden="true">↗</span></a>
+            </div>
+          </section>
+
         </div>
-        <section class="mp-list-section"><div class="item-head"><h2>Your latest requests</h2><button type="button" class="mp-link-btn" data-go="all">View all →</button></div><div id="request-preview" class="mp-list"></div></section>
+
+        <section class="mp-list-section">
+          <div class="item-head">
+            <h2>Your latest requests</h2>
+            <button type="button" class="mp-link-btn" data-go="all">View all →</button>
+          </div>
+          <div id="request-preview" class="mp-list"></div>
+        </section>
+
       </section>
+
       <section id="requests-panel" hidden aria-label="Request history">
         <div class="mp-filters" role="group" aria-label="Filter request status">
           <button type="button" data-filter="All" aria-pressed="true">All statuses</button>
@@ -78,44 +173,96 @@
         </div>
         <div id="my-requests" class="mp-list" aria-live="polite"></div>
       </section>
+
       <section id="updates-panel" hidden aria-label="Recent request updates">
         <p class="hint">Latest recorded update for each request. This is not a complete update history or an unread notification inbox.</p>
         <div id="recent-updates" class="card mp-panel mp-update-list"></div>
       </section>
-      <section id="apply-panel" hidden aria-label="Applications"><p class="hint">Apply for community roles using your portal account. Do not provide real names, contact details, passwords or other private information. Answers are visible to you and authorised Management+ staff.</p><p id="application-status" role="status"></p><div id="application-forms" class="mp-list"></div><button id="more-forms" type="button" hidden>Load more forms</button><div id="application-form"></div></section>
+
+      <section id="apply-panel" hidden aria-label="Applications">
+        <p class="hint">Apply for community roles using your portal account. Do not provide real names, contact details, passwords or other private information. Answers are visible to you and authorised Management+ staff.</p>
+        <p id="application-status" role="status"></p>
+        <div id="application-forms" class="mp-list"></div>
+        <button id="more-forms" type="button" hidden>Load more forms</button>
+        <div id="application-form"></div>
+      </section>
+
       <section id="bugs-panel" hidden aria-label="Bug reports">
+
         <div class="card mp-panel mp-bug-form">
           <h2>Submit a bug report</h2>
           <p class="hint">Describe game issues only. Do not include real names, contact details, passwords, private conversations, exploit instructions or screenshots. Reports are visible to you and authorised Management+ staff.</p>
+
           <form id="bug-form">
+
             <div class="mp-bug-fields">
-              <div><label for="bug-category">Category</label><select id="bug-category" required></select></div>
-              <div><label for="bug-impact">Impact on gameplay</label><select id="bug-impact" required></select></div>
+              <div>
+                <label for="bug-category">Category</label>
+                <select id="bug-category" required></select>
+              </div>
+
+              <div>
+                <label for="bug-impact">Impact on gameplay</label>
+                <select id="bug-impact" required></select>
+              </div>
             </div>
-            <label for="bug-title">Short title</label><input id="bug-title" maxlength="100" minlength="3" required placeholder="e.g. Vehicle fails to spawn">
-            <label for="bug-description">What happened? What did you expect?</label><textarea id="bug-description" minlength="10" maxlength="1500" required placeholder="Explain the problem in your own words."></textarea>
-            <label for="bug-steps">Normal gameplay steps (optional)</label><textarea id="bug-steps" maxlength="1000" placeholder="Describe the ordinary in-game actions that led to the issue."></textarea>
+
+            <label for="bug-title">Short title</label>
+            <input id="bug-title" maxlength="100" minlength="3" required placeholder="e.g. Vehicle fails to spawn">
+
+            <label for="bug-description">What happened? What did you expect?</label>
+            <textarea id="bug-description" minlength="10" maxlength="1500" required placeholder="Explain the problem in your own words."></textarea>
+
+            <label for="bug-steps">Normal gameplay steps (optional)</label>
+            <textarea id="bug-steps" maxlength="1000" placeholder="Describe the ordinary in-game actions that led to the issue."></textarea>
+
             <button id="bug-submit" type="submit" class="primary">Submit report</button>
+
             <p class="hint">Up to 5 reports per 24 hours and 20 open reports. No uploads or personal information.</p>
+
           </form>
         </div>
-        <div class="item-head mp-bugs-heading"><h2>My bug reports</h2><select id="bug-filter" aria-label="Filter bug reports"></select></div>
+
+        <div class="item-head mp-bugs-heading">
+          <h2>My bug reports</h2>
+          <select id="bug-filter" aria-label="Filter bug reports"></select>
+        </div>
+
         <p id="bug-status" role="status" aria-live="polite"></p>
         <div id="my-bugs" class="mp-list"></div>
         <button id="more-bugs" type="button" hidden>Load older reports</button>
+
       </section>
+
       <section id="ranks-panel" hidden aria-label="My Roblox ranks"></section>
+
       <section id="suggestions-panel" hidden aria-label="Website suggestions"></section>
+
       <section id="account-panel" hidden aria-label="Account">
-        <section class="card mp-account"><h2>Your portal ID</h2><p>Share this ID privately with authorised staff handling your existing application or appeal. It is not a password.</p>
-        <div class="mp-id-line"><code id="portal-id"></code><button id="copy-id" type="button">Copy ID</button></div>
-        <h2>Sign-in method</h2><p>Discord. Your account is not automatically linked to Discord server roles.</p>
+
+        <section class="card mp-account">
+          <h2>Your portal ID</h2>
+          <p>Share this ID privately with authorised staff handling your existing application or appeal. It is not a password.</p>
+
+          <div class="mp-id-line">
+            <code id="portal-id"></code>
+            <button id="copy-id" type="button">Copy ID</button>
+          </div>
+
+          <h2>Sign-in method</h2>
+          <p>Discord. Your account is not automatically linked to Discord server roles.</p>
         </section>
+
       </section>
+
       <button id="more-requests" type="button" hidden>Load older requests</button>
+
       <p class="mp-footnote">Request statuses are updated manually by staff. Apply for roles in this portal; use official support channels for appeals. To correct or remove a record, <a href="./#support">contact support</a>.</p>
+
     </div>
   </div>
 </section>
+
 </main>
-</body></html>
+</body>
+</html>
