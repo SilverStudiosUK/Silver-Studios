@@ -1,8 +1,9 @@
 "use strict";
 (()=>{
- const q=s=>document.querySelector(s),api=window.SilverAPI,tracking=window.SilverTracking;
+ const q=s=>document.querySelector(s),api=window.SilverAPI,tracking=window.SilverTracking,bugs=window.SilverBugs;
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
  let session=null,rows=[],page="overview",filter="All",offset=0,busy=false,expiryTimer,epoch=0,hasMore=false,loaded=false,stale=false;
+ let bugRows=[],bugOffset=0,bugMore=false,bugLoaded=false,bugBusy=false,bugStale=false;
  const date=v=>{const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}):"Unknown date"};
  const notice=t=>q("#member-status").textContent=t;
  const pageInfo={
@@ -12,6 +13,7 @@
   all:["My requests","View all your application and appeal tracking records."],
   completed:["Closed requests","View requests with a recorded final decision or closure."],
   updates:["Recent updates","The latest status recorded for each of your requests."],
+  bugs:["Bug reports","Submit game issues and follow staff progress privately."],
   account:["My account","Manage your portal ID and sign-in information."]
  };
  const requestsPage=()=>["applications","appeals","all","completed"].includes(page);
@@ -20,6 +22,7 @@
   clearTimeout(expiryTimer);epoch++;session=null;rows=[];offset=0;hasMore=false;loaded=false;stale=false;page="overview";filter="All";
   for(const id of ["#my-requests","#request-preview","#recent-preview","#recent-updates"])q(id).replaceChildren();
   for(const id of ["#count-applications","#count-appeals","#count-completed","#count-updates"])q(id).textContent="—";
+  bugRows=[];bugOffset=0;bugMore=false;bugLoaded=false;bugBusy=false;bugStale=false;q("#my-bugs").replaceChildren();q("#bug-form").reset();q("#bug-filter").value="All";q("#bug-status").textContent="";q("#count-bugs").textContent="—";bugLock(false);
   q("#portal-id").textContent="";q("#count-note").textContent="";q("#count-note").hidden=true;
   q("#member-dashboard").hidden=true;q("#member-login").hidden=false;q("#login-status").textContent=text;
   q("#discord-login").disabled=!tracking.configured;lock(false);
@@ -72,15 +75,15 @@
    (page==="completed"||filter==="All"||filter==="Active"&&!terminal(r)||filter==="Closed"&&terminal(r)));
   for(const r of matches)list.append(requestCard(r));
   if(!list.children.length)list.append(make("p","mp-empty card",emptyText()));
-  q("#more-requests").hidden=!hasMore||page==="account";
+  q("#more-requests").hidden=!hasMore||["account","bugs"].includes(page);
   for(const b of document.querySelectorAll(".mp-filters button")){b.hidden=page==="completed";b.setAttribute("aria-pressed",String(b.dataset.filter===filter))}
  }
  function go(next,focus=true){
   if(!Object.hasOwn(pageInfo,next)||!session)return;
   page=next;filter="All";q("#page-title").textContent=pageInfo[page][0];q("#page-subtitle").textContent=pageInfo[page][1];
-  q("#overview-panel").hidden=page!=="overview";q("#requests-panel").hidden=!requestsPage();q("#updates-panel").hidden=page!=="updates";q("#account-panel").hidden=page!=="account";
+  q("#overview-panel").hidden=page!=="overview";q("#requests-panel").hidden=!requestsPage();q("#updates-panel").hidden=page!=="updates";q("#account-panel").hidden=page!=="account";q("#bugs-panel").hidden=page!=="bugs";
   for(const b of document.querySelectorAll(".mp-nav button")){if(b.dataset.page===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
-  render();if(focus)q("#page-title").focus();
+  render();renderBugs();if(page==="bugs"&&!bugLoaded&&!bugBusy)loadBugs(true);if(focus)q("#page-title").focus();
  }
  async function load(reset){
   if(!session||busy)return;const token=session.access_token,uid=session.user.id,run=epoch;lock(true);notice("Loading requests…");if(!loaded)render();
@@ -97,8 +100,51 @@
    stale=loaded;notice(loaded?"Could not refresh. Showing previously loaded records.":"Could not load requests. Try Refresh.");lock(false);render();
   }finally{if(run===epoch)lock(false)}
  }
+ function bugLock(state){bugBusy=state;for(const id of ["#bug-submit","#more-bugs"])q(id).disabled=state}
+ function bugNotice(t){q("#bug-status").textContent=t}
+ function bugOptions(el,options){for(const value of options){const o=make("option","",value);o.value=value;el.append(o)}}
+ bugOptions(q("#bug-category"),bugs.categories);bugOptions(q("#bug-impact"),bugs.impacts);bugOptions(q("#bug-filter"),["All","Active",...bugs.statuses]);
+ function renderBugs(){
+  const total=bugRows.filter(r=>!bugs.terminal(r.status)).length;
+  const count=q("#count-bugs");count.textContent=bugLoaded?String(total)+(bugMore?"+":""):"—";count.title=bugStale?"Previously loaded data":bugMore?"At least this many in loaded reports":"Open bug reports";
+  const list=q("#my-bugs");list.replaceChildren();const f=q("#bug-filter").value;
+  const sorted=[...bugRows].sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at));
+  for(const r of sorted.filter(r=>f==="All"||!f||f==="Active"&&!bugs.terminal(r.status)||f===r.status)){
+   const card=make("article","card mp-request"),head=make("div","item-head"),title=make("div"),badge=make("span","mp-state",r.status);
+   title.append(make("div","mp-kicker",r.category+" · "+r.impact),make("h2","",r.title));
+   badge.dataset.final=String(bugs.terminal(r.status));badge.dataset.positive=String(r.status==="Resolved");head.append(title,badge);card.append(head);
+   const detail=make("details","mp-bug-detail");detail.append(make("summary","","Your report"),make("p","",r.description));if(r.steps)detail.append(make("strong","","Normal gameplay steps"),make("p","",r.steps));card.append(detail);
+   if(r.staff_message){const note=make("div","mp-note");note.append(make("strong","","Staff update"),make("p","",r.staff_message));card.append(note)}
+   card.append(make("p","mp-date","Submitted: "+date(r.created_at)+" · Updated: "+date(r.updated_at)),make("p","uid","Reference: "+r.id));list.append(card);
+  }
+  if(!list.children.length)list.append(make("p","mp-empty card",!bugLoaded?(bugBusy?"Loading reports…":"Reports unavailable. Use Refresh to try again."):bugMore?"No matches in loaded reports. Load older reports to check the rest.":"No matching bug reports."));
+  q("#more-bugs").hidden=!bugMore;
+ }
+ async function loadBugs(reset,preserveNotice=false){
+  if(!session||bugBusy)return;const run=epoch,token=session.access_token,uid=session.user.id;bugLock(true);if(!preserveNotice)bugNotice("Loading bug reports…");renderBugs();
+  try{
+   const next=await bugs.list(token,{uid,offset:reset?0:bugOffset});if(run!==epoch)return;
+   if(!Array.isArray(next)||next.some(r=>r.member_id!==uid))throw Error("Unexpected report data");
+   const merged=new Map((reset?[]:bugRows).map(r=>[r.id,r]));for(const row of next)merged.set(row.id,row);
+   bugRows=[...merged.values()];bugOffset=(reset?0:bugOffset)+next.length;bugMore=next.length===25;bugLoaded=true;bugStale=false;
+   if(!preserveNotice)bugNotice(bugMore?"Showing loaded reports only. Load older reports to see more.":"");renderBugs();
+  }catch(e){if(run!==epoch)return;if(e.status===401){leave("Session expired. Sign in again.");return}bugStale=bugLoaded;bugNotice((preserveNotice?"Report saved. ":"")+(bugLoaded?"Could not refresh. Showing previous reports.":"Could not load reports. Try Refresh."));bugLock(false);renderBugs()}
+  finally{if(run===epoch)bugLock(false)}
+ }
+ q("#bug-filter").onchange=renderBugs;
+ q("#more-bugs").onclick=()=>loadBugs(false);
+ q("#bug-form").onsubmit=async e=>{
+  e.preventDefault();if(!session||bugBusy)return;
+  const run=epoch,token=session.access_token,uid=session.user.id;bugLock(true);bugNotice("Submitting bug report…");
+  try{
+   const r=await bugs.create(token,{category:q("#bug-category").value,impact:q("#bug-impact").value,title:q("#bug-title").value,description:q("#bug-description").value,steps:q("#bug-steps").value});
+   if(run!==epoch)return;if(r.member_id!==uid)throw Error("Could not verify the report. Refresh before retrying.");
+   q("#bug-form").reset();q("#bug-filter").value="All";bugLock(false);bugNotice("Bug report submitted. Reference: "+r.id);await loadBugs(true,true);
+  }catch(e){if(run!==epoch)return;if(e.status===401){leave("Session expired. Sign in again.");return}bugNotice(e.message+" If submission was interrupted, refresh before retrying.")}
+  finally{if(run===epoch)bugLock(false)}
+ };
  q("#discord-login").onclick=async()=>{q("#discord-login").disabled=true;q("#login-status").textContent="Opening Discord…";try{await tracking.login()}catch{q("#login-status").textContent="Unable to start Discord sign-in. Check the portal setup or try again.";q("#discord-login").disabled=false}};
- q("#member-reload").onclick=()=>load(true);q("#more-requests").onclick=()=>load(false);
+ q("#member-reload").onclick=()=>Promise.all([...(page!=="bugs"?[load(true)]:[]),...(page==="bugs"||page==="overview"?[loadBugs(true)]:[])]);q("#more-requests").onclick=()=>load(false);
  document.querySelectorAll(".mp-nav button").forEach(b=>b.onclick=()=>go(b.dataset.page));
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  document.querySelectorAll(".mp-filters button").forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render()});
@@ -116,7 +162,7 @@
    const auth=await tracking.exchange(code);if(!auth?.access_token)throw Error("No session");const user=await api.user(auth.access_token);
    if(!tracking.uuid(user?.id)||!user.app_metadata?.providers?.includes("discord")&&user.app_metadata?.provider!=="discord")throw Error("Discord required");
    session={access_token:auth.access_token,user};q("#portal-id").textContent=user.id;q("#member-login").hidden=true;q("#member-dashboard").hidden=false;
-   expiryTimer=setTimeout(()=>leave("Session expired. Sign in again."),Math.max(1000,(Number(auth.expires_in)||3600)*1000-10000));go("overview",false);await load(true);
+   expiryTimer=setTimeout(()=>leave("Session expired. Sign in again."),Math.max(1000,(Number(auth.expires_in)||3600)*1000-10000));go("overview",false);await Promise.all([load(true),loadBugs(true)]);
   }catch{leave("Discord sign-in could not be verified. Try signing in again.")}
  })();
 })();

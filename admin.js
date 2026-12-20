@@ -17,9 +17,9 @@ const sections={
 };
 let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false,rank=null;
 const roleSections={Management:["serverStatus","careers","updates","roadmap","knownIssues"],Ownership:Object.keys(sections),Foundership:Object.keys(sections)};
-const specialTabs={tracking:"Member tracking",activity:"Activity log",staff:"Staff permissions"};
+const specialTabs={tracking:"Member tracking",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
 const editable=()=>roleSections[rank]||[];
-const visibleTabs=()=>[...editable(),...(editable().length?["tracking"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity"]:[]),...(rank==="Foundership"?["staff"]:[])];
+const visibleTabs=()=>[...editable(),...(editable().length?["tracking","bugs"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity"]:[]),...(rank==="Foundership"?["staff"]:[])];
 const canPublish=()=>editable().includes(current);
 
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
@@ -39,6 +39,7 @@ function render(){
  tabs.forEach(key=>{const b=make("button","",sections[key]?.label||specialTabs[key]);b.type="button";b.setAttribute("aria-current",String(current===key));b.onclick=()=>{if(busy)return;current=key;render()};nav.append(b)});
  q("#publish").hidden=!canPublish();q("#publish").disabled=busy||!canPublish();
  const view=q("#editor");view.replaceChildren();
+ if(current==="bugs"){renderBugReports(view);return}
  if(current==="tracking"){renderTracking(view);return}
  if(current==="staff"){renderStaff(view);return}
  if(current==="activity"){renderActivity(view);return}
@@ -262,4 +263,44 @@ function renderTracking(view){
    finally{setBusy(false)}
   };
  }
+}
+
+// Private bug queue. Separate from the public Known Issues editor.
+function renderBugReports(view){
+ const bugs=window.SilverBugs,token=session.access_token;
+ view.append(make("h2","","Bug reports"),make("p","hint","Private member submissions. Management+ can review and update status. Updates are visible only to the reporting member and approved staff. Never copy personal information or exploit details into public Known Issues."));
+ const tools=make("div","card fields"),wrap=make("div"),lab=make("label","","Filter by status"),filter=make("select"),reload=make("button","","Reload reports");
+ lab.htmlFor="staff-bug-filter";filter.id="staff-bug-filter";for(const state of ["All","Active",...bugs.statuses]){const opt=make("option","",state);opt.value=state;filter.append(opt)}filter.value="Active";wrap.append(lab,filter);reload.type="button";tools.append(wrap,reload);view.append(tools);
+ const list=make("div","staff-list"),more=make("button","","Load older reports");more.hidden=true;more.type="button";view.append(list,more);
+ let offset=0,seq=0;
+ const active=()=>list.isConnected&&current==="bugs"&&session?.access_token===token;
+ async function load(reset=true){
+  if(!active())return;const id=++seq;if(reset){offset=0;list.replaceChildren();more.hidden=true}setBusy(true);message("Loading bug reports…");
+  try{
+   const rows=await bugs.list(token,{status:filter.value,offset});if(!active()||id!==seq)return;
+   for(const row of rows)list.append(card(row));
+   if(reset&&!rows.length)list.append(make("p","","No bug reports match this filter."));
+   offset+=rows.length;more.hidden=rows.length<25;message("Bug reports loaded.",true);
+  }catch(e){if(active())message(e.message)}finally{setBusy(false)}
+ }
+ function card(row){
+  const box=make("article","card activity-item"),head=make("div","item-head"),title=make("div");
+  title.append(make("span","rank-pill",row.category+" · "+row.impact),make("h2","",row.title));head.append(title,make("span","rank-pill",row.status));box.append(head);
+  box.append(make("p","hint","Submitted "+formatDate(row.created_at)+" · Updated "+formatDate(row.updated_at)),make("p","uid","Reference: "+row.id),make("p","uid","Member portal ID: "+row.member_id));
+  const detail=make("details"),summary=make("summary","","Report details"),desc=make("p","",row.description);desc.style.whiteSpace="pre-wrap";detail.append(summary,desc);
+  if(row.steps){const steps=make("p","",row.steps);steps.style.whiteSpace="pre-wrap";detail.append(make("strong","","Normal gameplay steps"),steps)}box.append(detail);
+  const form=make("form","fields"),sWrap=make("div","wide"),sLabel=make("label","","Status"),status=make("select"),mWrap=make("div","wide"),mLabel=make("label","","Update visible to member (optional)"),note=make("textarea"),save=make("button","primary","Save bug update");
+  sLabel.htmlFor="bug-state-"+row.id;status.id=sLabel.htmlFor;for(const val of bugs.statuses){const opt=make("option","",val);opt.value=val;status.append(opt)}status.value=row.status;sWrap.append(sLabel,status);
+  mLabel.htmlFor="bug-note-"+row.id;note.id=mLabel.htmlFor;note.maxLength=500;note.value=row.staff_message||"";mWrap.append(mLabel,note);save.type="submit";form.append(sWrap,mWrap,save);box.append(form);
+  form.onsubmit=async e=>{
+   e.preventDefault();if(busy||!active())return;if(!confirm("Save this status and member-visible update?"))return;
+   setBusy(true);message("Saving bug update…");
+   try{
+    const updated=await bugs.review(token,row,status.value,note.value);if(!active())return;
+    box.replaceWith(card(updated));message("Bug report updated. The member can refresh to see it.",true);
+   }catch(err){message(err.message+" Your unsaved update is still here.")}finally{setBusy(false)}
+  };return box;
+ }
+ filter.onchange=()=>{if(!busy)load(true)};reload.onclick=()=>{if(!busy)load(true)};more.onclick=()=>{if(!busy)load(false)};
+ load(true);
 }
