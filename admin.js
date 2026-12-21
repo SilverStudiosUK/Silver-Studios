@@ -16,16 +16,16 @@ const sections={
  knownIssues:{label:"Published issue notices",fields:[["title","Issue title"],["description","Public issue description","textarea"],["status","Status","issue-select"],["severity","Impact","impact-select"],["workaround","Safe temporary workaround (optional)","textarea"],["date","Last updated (optional)","date"]],defaults:{title:"New issue",description:"",status:"Investigating",severity:"Medium",workaround:"",date:""}}
 };
 const STAFF_SESSION_KEY="ss-v2-staff-tab";
-let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false,rank=null;
+let session=null,revision=0,draft=null,current="overview",dirty=false,busy=false,rank=null;
 const roleSections={Management:["serverStatus","careers","updates","roadmap","knownIssues"],Ownership:Object.keys(sections),Foundership:Object.keys(sections)};
-const specialTabs={fleetShowcase:"Fleets & uniforms",staffHubManage:"Staff Hub management",staffHubSettings:"Staff Hub role settings",homepageBuilder:"Homepage builder",seasonal:"Seasonal themes",maintenance:"Maintenance mode",suggestions:"Website suggestions",robloxGroups:"Roblox groups",applicationForms:"Application builder",applicationReview:"Application reviews",tracking:"Legacy application records",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
+const specialTabs={overview:"Dashboard",fleetShowcase:"Fleets & uniforms",staffHubManage:"Staff Hub management",staffHubSettings:"Staff Hub role settings",homepageBuilder:"Homepage builder",seasonal:"Seasonal themes",maintenance:"Maintenance mode",suggestions:"Website suggestions",robloxGroups:"Roblox groups",applicationForms:"Application builder",applicationReview:"Application reviews",tracking:"Legacy application records",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
 const editable=()=>roleSections[rank]||[];
-const visibleTabs=()=>[...editable(),...(editable().length?["tracking","bugs","applicationReview","suggestions","staffHubManage"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity","seasonal"]:[]),...(rank==="Foundership"?["staff","applicationForms","robloxGroups","maintenance","homepageBuilder","staffHubSettings","fleetShowcase"]:[])];
+const visibleTabs=()=>[...(editable().length?["overview"]:[]),...editable(),...(editable().length?["tracking","bugs","applicationReview","suggestions","staffHubManage"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity","seasonal"]:[]),...(rank==="Foundership"?["staff","applicationForms","robloxGroups","maintenance","homepageBuilder","staffHubSettings","fleetShowcase"]:[])];
 const canPublish=()=>editable().includes(current);
 
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 function message(text,good=false){const e=q("#message");e.textContent=text;e.classList.toggle("success",good)}
-function setBusy(value){busy=value;q("#publish").disabled=value||!canPublish();q("#reload").disabled=value;q("#signout").disabled=value;q("#change-password").disabled=value;q("#editor").inert=value;q("#tabs").inert=value}
+function setBusy(value){busy=value;q("#publish").disabled=value||!canPublish();q("#reload").disabled=value;q("#signout").disabled=value;q("#change-password").disabled=value;q("#editor").inert=value;q("#tabs").inert=value;q("#admin-search").disabled=value}
 function change(){dirty=true;q("#revision").textContent="Unpublished changes • current revision "+revision}
 function field(item,[key,label,type],id){const wrap=make("div",type==="textarea"?"wide":""),lab=make("label","",label),inp=make(type==="textarea"?"textarea":(["select","roadmap-select","issue-select","impact-select"].includes(type))?"select":"input");lab.htmlFor=id;inp.id=id;
  if(["select","roadmap-select","issue-select","impact-select"].includes(type))({select:STATUS,"roadmap-select":ROADMAP_STATES,"issue-select":ISSUE_STATES,"impact-select":ISSUE_IMPACTS}[type]).forEach(s=>{const option=make("option","",s);option.value=s;inp.append(option)});
@@ -37,9 +37,47 @@ function field(item,[key,label,type],id){const wrap=make("div",type==="textarea"
 function render(){
  const nav=q("#tabs");nav.replaceChildren();
  const tabs=visibleTabs();if(!tabs.includes(current))current=tabs[0]||"careers";
- tabs.forEach(key=>{const b=make("button","",sections[key]?.label||specialTabs[key]);b.type="button";b.setAttribute("aria-current",String(current===key));b.onclick=()=>{if(busy)return;current=key;render()};nav.append(b)});
+ const groups=[
+  ["Overview",["overview"]],
+  ["Website",["serverStatus","links","homepageBuilder","seasonal","maintenance"]],
+  ["Community",["careers","leadership","rules","updates","tracking","suggestions"]],
+  ["Development",["roadmap","knownIssues","bugs","fleetShowcase","robloxGroups"]],
+  ["Staff & applications",["applicationForms","applicationReview","staffHubManage","staffHubSettings","staff","activity"]]
+ ];
+ const search=q("#admin-search");
+ const buildNav=()=>{
+  nav.replaceChildren();const query=search.value.trim().toLowerCase();
+  for(const [name,keys] of groups){
+   const matches=keys.filter(key=>tabs.includes(key)&&(!query||(sections[key]?.label||specialTabs[key]).toLowerCase().includes(query)||name.toLowerCase().includes(query)));
+   if(!matches.length)continue;
+   const group=make("details","work-nav-group");group.open=!!query||matches.includes(current)||!nav.querySelector("details");
+   group.append(make("summary","",name));const links=make("div","work-nav-items");
+   for(const key of matches){const b=make("button","",sections[key]?.label||specialTabs[key]);b.type="button";b.setAttribute("aria-current",String(current===key));b.onclick=()=>{if(busy)return;current=key;render()};links.append(b);}
+   group.append(links);nav.append(group);
+  }
+  if(!nav.children.length)nav.append(make("p","hint","No matching settings."));
+ };
+ search.oninput=buildNav;buildNav();
+ const heading=q("#work-editor-heading");heading.replaceChildren(make("div","work-breadcrumb","Workspace / "+(groups.find(g=>g[1].includes(current))?.[0]||"Settings")),make("h2","",sections[current]?.label||specialTabs[current]));
+ heading.append(make("p","work-editor-note",canPublish()?"Edit your draft; changes go live only after Save & publish.":"Changes in this section use its own controls."));
  q("#publish").hidden=!canPublish();q("#publish").disabled=busy||!canPublish();
- const view=q("#editor");view.replaceChildren();
+ const view=q("#editor");view.replaceChildren();view.dataset.section=current;
+ if(current==="overview"){
+  const summary=make("div","work-admin-overview");const counts=[
+   ["Published revision",String(revision),null],["Your access",rank,null],
+   ["Leadership entries",String(draft.leadership.length),"leadership"],["Roadmap features",String(draft.roadmap.length),"roadmap"]
+  ];
+  for(const [label,value,key] of counts){const box=make(key&&tabs.includes(key)?"button":"div","work-admin-stat");if(box.tagName==="BUTTON"){box.type="button";box.onclick=()=>{current=key;render()}}box.append(make("span","",label),make("strong","",value));summary.append(box)}
+  view.append(summary,make("h2","work-dashboard-title","Manage your website"));
+  const quick=make("div","work-admin-links");
+  for(const [name,keys] of groups.slice(1)){
+   const allowed=keys.filter(k=>tabs.includes(k));if(!allowed.length)continue;
+   const card=make("section","card work-admin-group");card.append(make("h3","",name));
+   for(const k of allowed){const b=make("button","",sections[k]?.label||specialTabs[k]);b.type="button";b.onclick=()=>{if(!busy){current=k;render()}};card.append(b);}
+   quick.append(card);
+  }view.append(quick);return;
+ }
+
  if(["staffHubManage","staffHubSettings"].includes(current)){const tab=current,token=session?.access_token;const marker=make("div");view.append(marker);if(window.SilverStaffHub)window.SilverStaffHub.adminView(marker,token,tab==="staffHubSettings"?"settings":"manage",()=>marker.isConnected&&session?.access_token===token&&current===tab&& (tab==="staffHubSettings"?rank==="Foundership":["Management","Ownership","Foundership"].includes(rank)),setBusy);else marker.textContent="Staff Hub could not load. Refresh the page.";return}
  if(current==="fleetShowcase"){const token=session?.access_token,marker=make("div");view.append(marker);if(window.SilverFleetShowcase)window.SilverFleetShowcase.staffView(marker,token,()=>marker.isConnected&&session?.access_token===token&&rank==="Foundership"&&current==="fleetShowcase",setBusy);else marker.textContent="Fleet showcase could not load. Refresh the page.";return}
  if(current==="homepageBuilder"){const token=session?.access_token;const marker=make("div");view.append(marker);if(window.SilverHomepageBuilder)window.SilverHomepageBuilder.staffView(marker,token,()=>marker.isConnected&&session?.access_token===token&&rank==="Foundership"&&current==="homepageBuilder",setBusy);else marker.textContent="Homepage builder could not load. Refresh the page.";return}
@@ -72,11 +110,11 @@ function render(){
  if(current==="knownIssues")view.append(make("p","hint","Publish confirmed or suspected issues and safe workarounds for players. Do not include private reports, player details, credentials or instructions for exploiting bugs. Up to 60 entries."));
  list.forEach((item,i)=>{
   const card=make("details","card entry v2-edit-entry"),head=make("summary","v2-entry-summary"),title=make("span","v2-entry-title",item.name||item.title||item.role||"Item "+(i+1));
-  head.append(title);if(item.status)head.append(make("span","rank-pill",item.status));card.append(head);card.open=list.length===1||i===list.length-1;
+  head.append(title);if(current==="leadership")head.append(make("span","work-entry-meta",item.role));if(item.status)head.append(make("span","rank-pill",item.status));card.append(head);card.open=list.length===1||i===0;
   const fields=make("div","fields");sec.fields.forEach(f=>fields.append(field(item,f,current+"-"+i+"-"+f[0])));card.append(fields);
   const remove=make("button","remove","Remove entry");remove.type="button";remove.onclick=()=>{if(!confirm("Remove this entry from the draft? It will remain on the public website until you publish."))return;list.splice(i,1);change();render()};
   const actions=make("div","v2-entry-actions");actions.append(remove);card.append(actions);
-  fields.addEventListener("input",()=>{title.textContent=item.name||item.title||item.role||"Item "+(i+1);const pill=head.querySelector(".rank-pill");if(pill)pill.textContent=item.status||"";});view.append(card);
+  fields.addEventListener("input",()=>{title.textContent=item.name||item.title||item.role||"Item "+(i+1);const pill=head.querySelector(".rank-pill");if(pill)pill.textContent=item.status||"";const meta=head.querySelector(".work-entry-meta");if(meta)meta.textContent=item.role;});view.append(card);
  });
  const add=make("button","add","Add another entry");add.type="button";add.disabled=["roadmap","knownIssues"].includes(current)&&list.length>=60;add.onclick=()=>{if(["roadmap","knownIssues"].includes(current)&&list.length>=60)return;list.push(copy(sec.defaults));change();render()};view.append(add)}
 // Private staff administration. Permissions are checked again by Supabase for every request.

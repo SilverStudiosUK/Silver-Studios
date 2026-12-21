@@ -83,15 +83,16 @@
   const newNav=new Map();
   if(nav){
    const staff=nav.querySelector('a[href="admin.html"]');
+   const insertLink=a=>nav.insertBefore(a,staff?.parentElement===nav?staff:null);
    // Keep Home, Staff Portal and settings; reuse existing section links/listeners.
    for(const b of layout){
     const a=existing.get(b.id)||el("a","",b.label);
     a.href="#"+b.id;a.textContent=b.id==="support"?"Community links":b.id==="known-issues"?"Live bug tracker":b.label;a.addEventListener("click",closeMobileNav);
     newNav.set(b.id,a);
-    if(b.nav&&b.visible)nav.insertBefore(a,staff);else a.remove();
+    if(b.nav&&b.visible)insertLink(a);else a.remove();
    }
    if(hidden.has("careers")&&!nav.querySelector('a[href="members.html"]')){
-    const a=el("a","","Members Portal");a.href="members.html";nav.insertBefore(a,staff);
+    const a=el("a","","Members Portal");a.href="members.html";insertLink(a);
    }
    nav.classList.add("hb-nav");
   }
@@ -144,7 +145,7 @@
   });
   toolbar.append(save,publish,reload,reset);
   const region=el("div","hb-builder-grid"),list=el("div","hb-list"),edit=el("div","hb-edit"),preview=el("div","hb-preview"),history=el("div","hb-history");
-  region.append(list,edit);workspace.append(toolbar,status,region,preview,history);workspace.hidden=true;
+  region.append(list,edit,preview);workspace.append(toolbar,status,region,history);workspace.hidden=true;
   view.append(heading,hint,notice,workspace);
   function buttons(){
    save.disabled=loading||!dirty;publish.disabled=loading;reload.disabled=loading;reset.disabled=loading;

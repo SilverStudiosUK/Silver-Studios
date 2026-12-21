@@ -18,6 +18,8 @@
 <script src="staff-hub.js?v=1" defer></script>
 <script src="members.js?v=13" defer></script>
 <link rel="stylesheet" href="website-v2.css?v=3">
+<link rel="stylesheet" href="workspace-v2.css?v=1">
+<script src="workspace-v2.js?v=1" defer></script>
 </head>
 <body class="ss-v2-members">
 <header class="mp-header"><a href="./" class="brand"><span class="mark">S<span>S</span></span><div>SILVER STUDIOS<small>PROJECT LONDON</small></div></a><a class="site-link" href="./">Back to website ↗</a></header>
@@ -32,19 +34,22 @@
 <section id="member-dashboard" hidden>
   <div class="mp-shell">
     <aside class="mp-sidebar">
-      <div class="mp-side-title">Members Portal</div>
+      <div class="mp-side-title">Members workspace</div>
       <nav class="mp-nav" aria-label="Member dashboard">
+        <div class="work-member-label">Dashboard</div>
         <button type="button" data-page="overview" aria-current="page"><span class="mp-icon" aria-hidden="true">▦</span> Overview</button>
         <button type="button" id="staff-hub-nav" data-page="staffHub" hidden><span class="mp-icon" aria-hidden="true">▣</span> Staff Hub</button>
         <button type="button" data-page="membersOnline"><span class="mp-icon" aria-hidden="true">●</span> Members Online</button>
         <div id="presence-sidebar-status">Visibility: Private</div>
+        <div class="work-member-label">Requests & activity</div>
         <button type="button" data-page="apply"><span class="mp-icon" aria-hidden="true">＋</span> Apply for a role</button>
         <button type="button" data-page="applications"><span class="mp-icon" aria-hidden="true">▤</span> My applications</button>
 
         <button type="button" data-page="bugs"><span class="mp-icon" aria-hidden="true">⚑</span> Bug reports</button>
         <button type="button" data-page="updates"><span class="mp-icon" aria-hidden="true">◷</span> Recent updates</button>
-        <button type="button" data-page="ranks"><span class="mp-icon" aria-hidden="true">▣</span> My Roblox ranks</button>
         <button type="button" data-page="suggestions"><span class="mp-icon" aria-hidden="true">✦</span> Website suggestions</button>
+        <div class="work-member-label">Account</div>
+        <button type="button" data-page="ranks"><span class="mp-icon" aria-hidden="true">▣</span> My Roblox ranks</button>
         <button type="button" data-page="profile"><span class="mp-icon" aria-hidden="true">◎</span> My profile</button>
         <button type="button" data-page="settings"><span class="mp-icon" aria-hidden="true">⚙</span> Settings</button>
         <button type="button" data-page="account"><span class="mp-icon" aria-hidden="true">◎</span> My account</button>
@@ -73,20 +78,16 @@
           <button class="mp-stat" type="button" data-go="updates"><span class="mp-stat-icon" aria-hidden="true">◷</span><span>Updated in last 7 days</span><strong id="count-updates">—</strong><span class="mp-stat-link">View recent updates →</span></button>
         </div>
         <p id="count-note" class="hint" hidden></p>
-        <div class="mp-overview-grid">
-          <section class="card mp-panel"><div class="item-head"><h2>Recent updates</h2><button type="button" class="mp-link-btn" data-go="updates">View all →</button></div><div id="recent-preview" class="mp-update-list"></div></section>
-          <section class="card mp-panel"><h2>Community shortcuts</h2><div class="mp-shortcuts">
-            <button type="button" data-go="membersOnline"><span>Members Online</span><span aria-hidden="true">→</span></button>
+        <section class="work-quick"><h2>Quick actions</h2><div class="mp-shortcuts">
             <button type="button" data-go="apply"><span>Apply for a role</span><span aria-hidden="true">→</span></button>
             <button type="button" data-go="bugs"><span>Report a game bug</span><span aria-hidden="true">→</span></button>
-            <button type="button" data-go="account"><span>My portal ID</span><span aria-hidden="true">→</span></button>
-            <a href="./#careers">Explore departments <span aria-hidden="true">↗</span></a>
-            <a href="./#known-issues">Live bug tracker <span aria-hidden="true">↗</span></a>
             <a href="./#roadmap">Development roadmap <span aria-hidden="true">↗</span></a>
             <a href="./#support" data-appeals-link>Appeals Discord <span aria-hidden="true">↗</span></a>
-          </div></section>
+        </div></section>
+        <div class="mp-overview-grid">
+          <section class="card mp-panel work-activity"><div class="item-head"><h2>Recent activity</h2><button type="button" class="mp-link-btn" data-go="updates">View all →</button></div><div id="recent-preview" class="mp-update-list"></div></section>
+          <section class="mp-list-section"><div class="item-head"><h2>Your latest requests</h2><button type="button" class="mp-link-btn" data-go="all">View all →</button></div><div id="request-preview" class="mp-list"></div></section>
         </div>
-        <section class="mp-list-section"><div class="item-head"><h2>Your latest requests</h2><button type="button" class="mp-link-btn" data-go="all">View all →</button></div><div id="request-preview" class="mp-list"></div></section>
       </section>
       <section id="requests-panel" hidden aria-label="Request history">
         <div class="mp-filters" role="group" aria-label="Filter request status">
