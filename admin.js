@@ -17,9 +17,9 @@ const sections={
 };
 let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false,rank=null;
 const roleSections={Management:["serverStatus","careers","updates","roadmap","knownIssues"],Ownership:Object.keys(sections),Foundership:Object.keys(sections)};
-const specialTabs={departments:"Department directory",maintenance:"Maintenance mode",suggestions:"Website suggestions",robloxGroups:"Roblox groups",applicationForms:"Application builder",applicationReview:"Application reviews",tracking:"Member tracking",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
+const specialTabs={maintenance:"Maintenance mode",suggestions:"Website suggestions",robloxGroups:"Roblox groups",applicationForms:"Application builder",applicationReview:"Application reviews",tracking:"Member tracking",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
 const editable=()=>roleSections[rank]||[];
-const visibleTabs=()=>[...editable(),...(editable().length?["tracking","bugs","applicationReview","suggestions"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity"]:[]),...(rank==="Foundership"?["staff","applicationForms","robloxGroups","maintenance","departments"]:[])];
+const visibleTabs=()=>[...editable(),...(editable().length?["tracking","bugs","applicationReview","suggestions"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity"]:[]),...(rank==="Foundership"?["staff","applicationForms","robloxGroups","maintenance"]:[])];
 const canPublish=()=>editable().includes(current);
 
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
@@ -39,7 +39,6 @@ function render(){
  tabs.forEach(key=>{const b=make("button","",sections[key]?.label||specialTabs[key]);b.type="button";b.setAttribute("aria-current",String(current===key));b.onclick=()=>{if(busy)return;current=key;render()};nav.append(b)});
  q("#publish").hidden=!canPublish();q("#publish").disabled=busy||!canPublish();
  const view=q("#editor");view.replaceChildren();
- if(current==="departments"){const token=session?.access_token;const marker=make("div");view.append(marker);if(window.SilverDepartments)window.SilverDepartments.founderView(marker,token,()=>marker.isConnected&&session?.access_token===token&&rank==="Foundership"&&current==="departments",setBusy);else marker.textContent="Department directory could not load. Refresh the page.";return}
  if(current==="maintenance"){const token=session?.access_token;const marker=make("div");view.append(marker);if(window.SilverMaintenance)window.SilverMaintenance.founderView(marker,token,()=>marker.isConnected&&session?.access_token===token&&rank==="Foundership"&&current==="maintenance",setBusy);else marker.textContent="Maintenance controls could not load. Refresh the page.";return}
  if(current==="suggestions"){const token=session?.access_token;const marker=make("div");view.append(marker);window.SilverSuggestions.staffView(marker,token,rank,()=>marker.isConnected&&session?.access_token===token&&current==="suggestions"&&!!rank);return}
  if(current==="robloxGroups"){const token=session?.access_token;const marker=make("div");view.append(marker);window.SilverGroupRanks.founderView(marker,token,()=>marker.isConnected&&session?.access_token===token&&rank==="Foundership"&&current==="robloxGroups");return}
