@@ -7,7 +7,7 @@ const ISSUE_STATES=["Investigating","Confirmed","Fix in progress","Monitoring","
 const ISSUE_IMPACTS=["Low","Medium","High","Critical"];
 const sections={
  serverStatus:{label:"Server status"},
- links:{label:"Website links",fields:[["roblox","Roblox game"],["discord","Discord invite"],["rules","Handbook"],["support","Support"],["appeals","Appeals"]]},
+ links:{label:"Website links",fields:[["roblox","Roblox game"],["discord","Discord invite"],["appeals","Appeals Discord invite"]]},
  careers:{label:"Public careers links",fields:[["name","Team"],["symbol","Icon / short label"],["description","Description","textarea"],["status","Status","select"],["url","Application link"]],defaults:{name:"New team",symbol:"S",description:"",status:"Closed",url:""}},
  leadership:{label:"Leadership",fields:[["role","Rank"],["name","Public username"],["description","Responsibilities","textarea"]],defaults:{role:"New role",name:"To be announced",description:""}},
  rules:{label:"Community rules",fields:[["title","Rule title"],["detail","Rule details","textarea"]],defaults:{title:"New rule",detail:""}},
@@ -17,7 +17,7 @@ const sections={
 };
 let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false,rank=null;
 const roleSections={Management:["serverStatus","careers","updates","roadmap","knownIssues"],Ownership:Object.keys(sections),Foundership:Object.keys(sections)};
-const specialTabs={fleetShowcase:"Fleets & uniforms",staffHubManage:"Staff Hub management",staffHubSettings:"Staff Hub role settings",homepageBuilder:"Homepage builder",seasonal:"Seasonal themes",maintenance:"Maintenance mode",suggestions:"Website suggestions",robloxGroups:"Roblox groups",applicationForms:"Application builder",applicationReview:"Application reviews",tracking:"Member tracking",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
+const specialTabs={fleetShowcase:"Fleets & uniforms",staffHubManage:"Staff Hub management",staffHubSettings:"Staff Hub role settings",homepageBuilder:"Homepage builder",seasonal:"Seasonal themes",maintenance:"Maintenance mode",suggestions:"Website suggestions",robloxGroups:"Roblox groups",applicationForms:"Application builder",applicationReview:"Application reviews",tracking:"Legacy application records",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
 const editable=()=>roleSections[rank]||[];
 const visibleTabs=()=>[...editable(),...(editable().length?["tracking","bugs","applicationReview","suggestions","staffHubManage"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity","seasonal"]:[]),...(rank==="Foundership"?["staff","applicationForms","robloxGroups","maintenance","homepageBuilder","staffHubSettings","fleetShowcase"]:[])];
 const canPublish=()=>editable().includes(current);
@@ -69,7 +69,14 @@ function render(){
  const list=draft[current];
  if(current==="roadmap")view.append(make("p","hint","Publish public development milestones only. Add up to 60 features; estimated dates are not guarantees. Progress is managed manually."));
  if(current==="knownIssues")view.append(make("p","hint","Publish confirmed or suspected issues and safe workarounds for players. Do not include private reports, player details, credentials or instructions for exploiting bugs. Up to 60 entries."));
- list.forEach((item,i)=>{const card=make("article","card entry"),head=make("div","item-head"),title=make("h2","",item.name||item.title||item.role||"Item "+(i+1)),remove=make("button","remove","Remove");remove.type="button";remove.onclick=()=>{list.splice(i,1);change();render()};head.append(title,remove);card.append(head);const fields=make("div","fields");sec.fields.forEach(f=>fields.append(field(item,f,current+"-"+i+"-"+f[0])));card.append(fields);view.append(card)});
+ list.forEach((item,i)=>{
+  const card=make("details","card entry v2-edit-entry"),head=make("summary","v2-entry-summary"),title=make("span","v2-entry-title",item.name||item.title||item.role||"Item "+(i+1));
+  head.append(title);if(item.status)head.append(make("span","rank-pill",item.status));card.append(head);card.open=list.length===1||i===list.length-1;
+  const fields=make("div","fields");sec.fields.forEach(f=>fields.append(field(item,f,current+"-"+i+"-"+f[0])));card.append(fields);
+  const remove=make("button","remove","Remove entry");remove.type="button";remove.onclick=()=>{if(!confirm("Remove this entry from the draft? It will remain on the public website until you publish."))return;list.splice(i,1);change();render()};
+  const actions=make("div","v2-entry-actions");actions.append(remove);card.append(actions);
+  fields.addEventListener("input",()=>{title.textContent=item.name||item.title||item.role||"Item "+(i+1);const pill=head.querySelector(".rank-pill");if(pill)pill.textContent=item.status||"";});view.append(card);
+ });
  const add=make("button","add","Add another entry");add.type="button";add.disabled=["roadmap","knownIssues"].includes(current)&&list.length>=60;add.onclick=()=>{if(["roadmap","knownIssues"].includes(current)&&list.length>=60)return;list.push(copy(sec.defaults));change();render()};view.append(add)}
 // Private staff administration. Permissions are checked again by Supabase for every request.
 function formatDate(value){const d=new Date(value);return Number.isNaN(d.valueOf())?"Unknown time":d.toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}
@@ -221,8 +228,8 @@ q("#new-password-form").onsubmit=async e=>{
 // Tracking is private and entirely separate from the public draft.
 function renderTracking(view){
  const t=window.SilverTracking,token=session.access_token;
- view.append(make("h2","","Member tracking"),make("p","hint","Management and above. Ask the member for their portal ID privately in their existing request. Confirm the ID with them before creating a record. Keep titles generic; never enter evidence, personal information, private staff notes or sensitive reasons. Updates are visible to the member immediately."));
- const find=make("form","card fields"),wrap=make("div","wide"),label=make("label","","Member portal ID"),uid=make("input"),search=make("button","primary","Find requests"),create=make("button","","New tracking record");
+ view.append(make("h2","","Legacy application records"),make("p","hint","Management and above. Use this only for older or manually tracked applications. New applications should be handled in Application reviews. Confirm the portal ID privately. Do not include personal information or confidential notes. Appeals are handled on Discord."));
+ const find=make("form","card fields"),wrap=make("div","wide"),label=make("label","","Member portal ID"),uid=make("input"),search=make("button","primary","Find requests"),create=make("button","","New legacy application");
  label.htmlFor="track-uid";uid.id="track-uid";uid.required=true;uid.autocomplete="off";uid.placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx";wrap.append(label,uid);search.type="submit";create.type="button";find.append(wrap,search,create);view.append(find);
  const editor=make("div"),list=make("div","staff-list"),more=make("button","","Load more");more.type="button";more.hidden=true;view.append(editor,list,more);
  let selectedUid="",offset=0,run=0;
@@ -236,7 +243,7 @@ function renderTracking(view){
    const rows=await t.lookup(token,id,offset);
    if(!active()||run!==seq)return;
    if(reset)list.append(make("h2","","Requests for "+id));
-   for(const r of rows){
+   for(const r of rows.filter(r=>r.kind==="Application")){
     const card=make("article","card staff-item"),body=make("div"),edit=make("button","","Update status");
     body.append(make("span","rank-pill",r.kind+" · "+r.status),make("h2","",r.title),make("p","hint","Updated "+formatDate(r.updated_at)),make("p","uid","Reference: "+r.id));
     if(r.message)body.append(make("p","hint",r.message));
@@ -355,7 +362,7 @@ function renderApplicationForms(view){
 function renderApplicationReview(view){
  const A=window.SilverApplications,token=session.access_token,filter=make("select"),list=make("div"),more=make("button","","Load more submissions");
  const active=()=>view.isConnected&&session?.access_token===token&&current==="applicationReview"&&["Management","Ownership","Foundership"].includes(rank);
- view.append(make("h2","","Application reviews"),make("p","hint","Private applications submitted through the Members Portal. Update the applicant-visible status and feedback. Existing manual application and appeal tracking remains in Member tracking."));
+ view.append(make("h2","","Application reviews"),make("p","hint","Private applications submitted through the Members Portal. Update the applicant-visible status and feedback. Older manual application records remain in Legacy application records. Appeals are handled on Discord."));
  for(const v of ["Active","All",...A.statuses]){const o=make("option","",v);o.value=v;filter.append(o)}filter.setAttribute("aria-label","Filter applications");view.append(filter,list,more);
  let offset=0,running=0;more.hidden=true;
  function card(r){

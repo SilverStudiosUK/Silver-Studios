@@ -4,8 +4,7 @@
  const base=String(config.url||"").replace(/\/$/,""),key=String(config.publishableKey||"");
  const configured=Boolean(window.SilverAPI?.configured);
  const stages={
-  Application:["Received","Under review","Interview required","Awaiting decision","Accepted","Rejected","Withdrawn"],
-  Appeal:["Received","Under review","Awaiting information","Awaiting decision","Granted","Denied","Closed"]
+  Application:["Received","Under review","Interview required","Awaiting decision","Accepted","Rejected","Withdrawn"]
  };
  const uuid=s=>typeof s==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
  const terminal=s=>["Accepted","Rejected","Withdrawn","Granted","Denied","Closed"].includes(s);
@@ -21,10 +20,10 @@
   const raw=await res.text();return raw?JSON.parse(raw):null;
  }
  const table="/rest/v1/ss_member_requests";
- function lookup(token,uid,offset=0){if(!uuid(uid))throw Error("Enter a valid member portal ID.");return request(table+"?select="+columns+"&member_id=eq."+encodeURIComponent(uid)+"&order=updated_at.desc,id.asc&limit=25&offset="+offset,{token})}
+ function lookup(token,uid,offset=0){if(!uuid(uid))throw Error("Enter a valid member portal ID.");return request(table+"?select="+columns+"&member_id=eq."+encodeURIComponent(uid)+"&kind=eq.Application&order=updated_at.desc,id.asc&limit=25&offset="+offset,{token})}
  async function save(token,row,existing){
   const {member_id,kind,title,status,message}=row;
-  if(!uuid(member_id)||!stages[kind]?.includes(status)||typeof title!=="string"||!title.trim()||title.length>100||typeof message!=="string"||message.length>500)throw Error("Check the required tracking fields.");
+  if(kind!=="Application"||existing&&existing.kind!=="Application"||!uuid(member_id)||!stages[kind]?.includes(status)||typeof title!=="string"||!title.trim()||title.length>100||typeof message!=="string"||message.length>500)throw Error("Check the required tracking fields.");
   const result=existing?await request(table+"?id=eq."+encodeURIComponent(existing.id)+"&revision=eq."+encodeURIComponent(existing.revision),{token,method:"PATCH",body:{status,message},prefer:"return=representation"}):await request(table,{token,method:"POST",body:{member_id,kind,title,status,message},prefer:"return=representation"});
   if(!Array.isArray(result)||result.length!==1)throw Error("Not saved. Access may have changed or another staff member updated this record. Search again.");
   return result[0];

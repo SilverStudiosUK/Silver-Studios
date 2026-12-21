@@ -1,13 +1,13 @@
 "use strict";
 (()=>{
  const cfg=window.SILVER_BACKEND||{},base=String(cfg.url||"").replace(/\/$/,""),key=String(cfg.publishableKey||"");
- const scopes={homepage:"Public homepage",members:"Members Portal",applications:"Applications",appeals:"Appeal tracking",bugs:"Bug reports",suggestions:"Website suggestions",ranks:"Roblox ranks",presence:"Members Online",staffhub:"Staff Hub"};
+ const scopes={homepage:"Public homepage",members:"Members Portal",applications:"Applications",appeals:"Retired appeal tracking",bugs:"Bug reports",suggestions:"Website suggestions",ranks:"Roblox ranks",presence:"Members Online",staffhub:"Staff Hub"};
  const homeSections={"section:hb-about":"About the community","section:careers":"Public applications","section:leadership":"Leadership","section:rules":"Community rules","section:updates":"Development updates","section:roadmap":"Development roadmap","section:known-issues":"Known issues","section:fleet-showcase":"Fleets & uniforms"};
  const memberScopes=["members","applications","appeals","bugs","suggestions","ranks","presence","staffhub"];
  const scopeOK=s=>typeof s==="string"&&(Object.hasOwn(scopes,s)||Object.hasOwn(homeSections,s)||s==="seasonal"||/^section:custom-[a-f0-9-]{36}$/.test(s));
  const validCatalogue=a=>Array.isArray(a)&&a.length<=20&&a.every(c=>c&&typeof c.scope==="string"&&/^section:custom-[a-f0-9-]{36}$/.test(c.scope)&&typeof c.label==="string"&&c.label.length<=100&&typeof c.visible==="boolean")&&new Set(a.map(c=>c.scope)).size===a.length;
  const labelFor=(scope,d)=>scopes[scope]||homeSections[scope]||(scope==="seasonal"?"Seasonal themes":d?.catalogue?.find(c=>c.scope===scope)?.label||"Custom section");
- const pages={apply:"applications",applications:"applications",appeals:"appeals",bugs:"bugs",suggestions:"suggestions",ranks:"ranks",membersOnline:"presence",staffHub:"staffhub"};
+ const pages={apply:"applications",applications:"applications",bugs:"bugs",suggestions:"suggestions",ranks:"ranks",membersOnline:"presence",staffHub:"staffhub"};
  const dateFormat=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
  const longFormat=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZoneName:"short"});
  const make=(tag,cls,content)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(content!==undefined)el.textContent=content;return el};
@@ -186,7 +186,8 @@
    for(const k of record.scopes.filter(s=>s.startsWith("section:custom-")&&!record.catalogue.some(c=>c.scope===s)))area(k,"Removed custom section (clear this selection)");
    group.append(make("h3","maint-group-heading","Website appearance"));area("seasonal","Pause seasonal themes and effects (all pages)");
    group.append(make("h3","maint-group-heading","Members Portal"));
-   for(const k of memberScopes)area(k,k==="members"?"Entire Members Portal":scopes[k]);
+   for(const k of memberScopes.filter(k=>k!=="appeals"))area(k,k==="members"?"Entire Members Portal":scopes[k]);
+   if(record.scopes.includes("appeals"))area("appeals","Retired appeal tracking (clear this selection)");
    function setSelection(full){for(const [k,check] of checks){check.checked=full&&["homepage","members","seasonal"].includes(k);messages.get(k).custom.hidden=!check.checked}modified=true}
    all.onclick=()=>setSelection(true);clear.onclick=()=>setSelection(false);
    const pair=make("div","maint-pair");pair.append(field("Scheduled start (UK; blank = now)",start),field("Estimated finish (UK; optional)",end));

@@ -5,26 +5,26 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <title>Silver Studios | Members Portal</title><link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="admin.css?v=4"><link rel="stylesheet" href="members.css?v=4">
-<script src="backend-config.js" defer></script><script src="backend.js?v=4" defer></script><script src="member-tracking.js?v=1" defer></script><script src="bug-reports.js?v=1" defer></script><script src="application-centre.js?v=1" defer></script><script src="group-ranks.js?v=2" defer></script><link rel="stylesheet" href="website-suggestions.css?v=1"><script src="website-suggestions.js?v=1" defer></script><link rel="stylesheet" href="silver-theme.css?v=1">
+<script src="backend-config.js" defer></script><script src="backend.js?v=4" defer></script><script src="member-tracking.js?v=2" defer></script><script src="bug-reports.js?v=1" defer></script><script src="application-centre.js?v=1" defer></script><script src="group-ranks.js?v=2" defer></script><link rel="stylesheet" href="website-suggestions.css?v=1"><script src="website-suggestions.js?v=1" defer></script><link rel="stylesheet" href="silver-theme.css?v=1">
 <link rel="stylesheet" href="silver-personalisation.css?v=1">
 <script src="silver-personalisation.js?v=1" defer></script>
 <link rel="stylesheet" href="member-presence.css?v=1">
 <script src="member-presence.js?v=1" defer></script>
 <link rel="stylesheet" href="maintenance-mode.css?v=2">
-<script src="maintenance-mode.js?v=5" defer></script>
+<script src="maintenance-mode.js?v=6" defer></script>
 <link rel="stylesheet" href="seasonal-themes.css?v=1">
 <script src="seasonal-themes.js?v=2" defer></script>
 <link rel="stylesheet" href="staff-hub.css?v=1">
 <script src="staff-hub.js?v=1" defer></script>
-<script src="members.js?v=12" defer></script>
-<link rel="stylesheet" href="website-v2.css?v=1">
+<script src="members.js?v=13" defer></script>
+<link rel="stylesheet" href="website-v2.css?v=2">
 </head>
 <body class="ss-v2-members">
 <header class="mp-header"><a href="./" class="brand"><span class="mark">S<span>S</span></span><div>SILVER STUDIOS<small>PROJECT LONDON</small></div></a><a class="site-link" href="./">Back to website ↗</a></header>
 <main class="mp-main">
 <section id="member-login" class="login card mp-login">
   <div class="mp-kicker">MEMBERS PORTAL</div><h1>Your community dashboard</h1>
-  <p>Sign in with Discord to view your application and appeal progress and the latest updates from staff.</p>
+  <p>Sign in with Discord to view your application progress and the latest updates from staff.</p>
   <button id="discord-login" class="discord-button" type="button">Continue with Discord</button>
   <p class="hint">No Discord password is entered on this website. Staff access requires a separate current Discord community-role check.</p>
   <p id="login-status" class="notice" role="status"></p>
@@ -40,7 +40,7 @@
         <div id="presence-sidebar-status">Visibility: Private</div>
         <button type="button" data-page="apply"><span class="mp-icon" aria-hidden="true">＋</span> Apply for a role</button>
         <button type="button" data-page="applications"><span class="mp-icon" aria-hidden="true">▤</span> My applications</button>
-        <button type="button" data-page="appeals"><span class="mp-icon" aria-hidden="true">▣</span> My appeals</button>
+
         <button type="button" data-page="bugs"><span class="mp-icon" aria-hidden="true">⚑</span> Bug reports</button>
         <button type="button" data-page="updates"><span class="mp-icon" aria-hidden="true">◷</span> Recent updates</button>
         <button type="button" data-page="ranks"><span class="mp-icon" aria-hidden="true">▣</span> My Roblox ranks</button>
@@ -54,7 +54,7 @@
         <a href="./#careers">Departments & careers ↗</a>
         <a href="./#roadmap">Development roadmap ↗</a>
         <a href="./#known-issues">Known issues ↗</a>
-        <a href="./#support">Support ↗</a>
+        <a href="./#support" data-appeals-link>Appeals Discord ↗</a>
       </div>
       <div class="mp-side-bottom"><span class="mp-auth-dot"></span> Discord signed in</div>
     </aside>
@@ -67,7 +67,7 @@
       <section id="overview-panel" aria-label="Dashboard overview">
         <div class="mp-stats">
           <button class="mp-stat" type="button" data-go="applications"><span class="mp-stat-icon" aria-hidden="true">▤</span><span>Active applications</span><strong id="count-applications">—</strong><span class="mp-stat-link">View applications →</span></button>
-          <button class="mp-stat" type="button" data-go="appeals"><span class="mp-stat-icon" aria-hidden="true">▣</span><span>Active appeals</span><strong id="count-appeals">—</strong><span class="mp-stat-link">View appeals →</span></button>
+
           <button class="mp-stat" type="button" data-go="bugs"><span class="mp-stat-icon" aria-hidden="true">⚑</span><span>Open bug reports</span><strong id="count-bugs">—</strong><span class="mp-stat-link">View bug reports →</span></button>
           <button class="mp-stat" type="button" data-go="completed"><span class="mp-stat-icon" aria-hidden="true">✓</span><span>Closed requests</span><strong id="count-completed">—</strong><span class="mp-stat-link">View resolved requests →</span></button>
           <button class="mp-stat" type="button" data-go="updates"><span class="mp-stat-icon" aria-hidden="true">◷</span><span>Updated in last 7 days</span><strong id="count-updates">—</strong><span class="mp-stat-link">View recent updates →</span></button>
@@ -83,7 +83,7 @@
             <a href="./#careers">Explore departments <span aria-hidden="true">↗</span></a>
             <a href="./#known-issues">Known issues <span aria-hidden="true">↗</span></a>
             <a href="./#roadmap">Development roadmap <span aria-hidden="true">↗</span></a>
-            <a href="./#support">Contact support <span aria-hidden="true">↗</span></a>
+            <a href="./#support" data-appeals-link>Appeals Discord <span aria-hidden="true">↗</span></a>
           </div></section>
         </div>
         <section class="mp-list-section"><div class="item-head"><h2>Your latest requests</h2><button type="button" class="mp-link-btn" data-go="all">View all →</button></div><div id="request-preview" class="mp-list"></div></section>
@@ -130,13 +130,13 @@
       <div id="staff-hub-back" hidden><button type="button" data-go="overview">← Back to Members Portal</button></div>
       <section id="staff-hub-panel" hidden aria-label="Staff Hub"></section>
       <section id="account-panel" hidden aria-label="Account">
-        <section class="card mp-account"><h2>Your portal ID</h2><p>Share this ID privately with authorised staff handling your existing application or appeal. It is not a password.</p>
+        <section class="card mp-account"><h2>Your portal ID</h2><p>Share this ID privately with authorised staff handling your existing application. It is not a password.</p>
         <div class="mp-id-line"><code id="portal-id"></code><button id="copy-id" type="button">Copy ID</button></div>
         <h2>Staff Hub access</h2><p id="staff-hub-check-status" role="status">Checking Discord role…</p><button id="staff-hub-check" type="button">Check staff access</button><h2>Sign-in method</h2><p>Discord. Staff Hub access is checked separately against your current Silver Studios community roles.</p>
         </section>
       </section>
       <button id="more-requests" type="button" hidden>Load older requests</button>
-      <p class="mp-footnote">Request statuses are updated manually by staff. Apply for roles in this portal; use official support channels for appeals. To correct or remove a record, <a href="./#support">contact support</a>.</p>
+      <p class="mp-footnote">Request statuses are updated manually by staff. Apply for roles in this portal; all appeals are handled through the Appeals Discord. To correct or remove a record, <a href="./#support">use the community links</a>.</p>
     </div>
   </div>
 </section>

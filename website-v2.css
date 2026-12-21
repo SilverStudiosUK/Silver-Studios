@@ -63,3 +63,15 @@ html:is([data-ss-background=false],[data-ss-contrast=true]) .ss-v2-home .hero-ar
 .ss-v2-admin .hb-toolbar{padding:14px;border:1px solid var(--v2-line);border-radius:12px;background:var(--v2-surface)}
 .ss-v2-admin :is(.hb-list,.hb-edit,.hb-preview,.hb-history){border-radius:14px;padding:20px}
 .ss-v2-admin .hb-preview-window{border-radius:12px}
+/* Phase 2: compact editorial workspace and application-only overview. */
+@media(min-width:1101px){.ss-v2-members .mp-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ss-v2-admin #editor .v2-edit-entry{padding:0;overflow:hidden}
+.v2-entry-summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:18px 22px;font-weight:750;list-style:none}
+.v2-entry-summary::-webkit-details-marker{display:none}
+.v2-entry-summary::before{content:"+";color:#ff9da7;font-size:1.3rem;flex:none}
+.v2-edit-entry[open] .v2-entry-summary::before{content:"−"}
+.v2-entry-title{flex:1;overflow-wrap:anywhere}
+.v2-entry-summary .rank-pill{margin-left:auto;flex:none}
+.ss-v2-admin .v2-edit-entry .fields{padding:15px 22px 22px;border-top:1px solid var(--v2-line)}
+.v2-entry-actions{display:flex;justify-content:flex-end;padding:0 22px 20px}
+@media(max-width:550px){.v2-entry-summary{padding:14px 12px;flex-wrap:wrap}.ss-v2-admin .v2-edit-entry .fields{padding:12px}.v2-entry-actions{padding:0 12px 12px}}

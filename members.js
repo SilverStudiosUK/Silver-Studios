@@ -1,12 +1,20 @@
 "use strict";
 (()=>{
  const q=s=>document.querySelector(s),api=window.SilverAPI,tracking=window.SilverTracking,bugs=window.SilverBugs,A=window.SilverApplications;
+ // The published Appeals Discord link is shared with the homepage.
+ async function connectAppeals(){
+  try{const row=await api.get(AbortSignal.timeout(5000));const url=new URL(row.content.links.appeals);
+   if(url.protocol!=="https:"||url.username||url.password||!["discord.gg","discord.com","www.discord.com"].includes(url.hostname)||((url.hostname!=="discord.gg")&&!url.pathname.startsWith("/invite/")))return;
+   for(const a of document.querySelectorAll("[data-appeals-link]")){a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";}
+  }catch{} // A failed lookup leaves the homepage fallback intact.
+ }
+ void connectAppeals();
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
  let refreshRanks=null,refreshSuggestions=null,presence=null,staffHub=null;
  let session=null,rows=[],page="overview",filter="All",offset=0,busy=false,expiryTimer,epoch=0,hasMore=false,loaded=false,stale=false;
  let bugRows=[],bugOffset=0,bugMore=false,bugLoaded=false,bugBusy=false,bugStale=false;
  let appRows=[],appOffset=0,appMore=false,appLoaded=false,appBusy=false,appStale=false,forms=[],formsOffset=0,formsMore=false,formsBusy=false,formSaving=false;
- const allRows=()=>[...rows,...appRows.map(r=>({...r,kind:"Application",title:r.form_snapshot.title,message:r.staff_message,centre:r}))];
+ const allRows=()=>[...rows.filter(r=>r.kind==="Application"),...appRows.map(r=>({...r,kind:"Application",title:r.form_snapshot.title,message:r.staff_message,centre:r}))];
  const date=v=>{const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}):"Unknown date"};
  const notice=t=>q("#member-status").textContent=t;
  const pageInfo={
@@ -15,8 +23,7 @@
   membersOnline:["Members Online","See who chooses to share their presence in the portal."],
   apply:["Apply for a role","Choose an available application and submit it here."],
   applications:["My applications","View progress and past application decisions."],
-  appeals:["My appeals","View progress and past appeal decisions."],
-  all:["My requests","View all your application and appeal tracking records."],
+  all:["My requests","View all your application tracking records."],
   completed:["Closed requests","View requests with a recorded final decision or closure."],
   updates:["Recent updates","The latest status recorded for each of your requests."],
   bugs:["Bug reports","Submit game issues and follow staff progress privately."],
@@ -28,7 +35,7 @@
  };
  const maintenance=window.SilverMaintenance;
  const paused=key=>!!maintenance?.blockedPage(key);
- const requestsPage=()=>["applications","appeals","all","completed"].includes(page);
+ const requestsPage=()=>["applications","all","completed"].includes(page);
  function lock(state){busy=state;for(const id of ["#member-reload","#more-requests"])q(id).disabled=state}
  function leave(text){
   staffHub?.close();staffHub=null;q("#staff-hub-panel").replaceChildren();q("#staff-hub-panel").hidden=true;q("#staff-hub-back").hidden=true;q("#staff-hub-nav").hidden=true;q("#staff-hub-check-status").textContent="Checking Discord role…";q(".mp-shell").classList.remove("staff-hub-open");
@@ -39,7 +46,7 @@
   for(const id of ["#application-forms","#application-form","#application-status"])q(id).replaceChildren();
   clearTimeout(expiryTimer);epoch++;session=null;rows=[];offset=0;hasMore=false;loaded=false;stale=false;page="overview";filter="All";
   for(const id of ["#my-requests","#request-preview","#recent-preview","#recent-updates"])q(id).replaceChildren();
-  for(const id of ["#count-applications","#count-appeals","#count-completed","#count-updates"])q(id).textContent="—";
+  for(const id of ["#count-applications","#count-completed","#count-updates"])q(id).textContent="—";
   bugRows=[];bugOffset=0;bugMore=false;bugLoaded=false;bugBusy=false;bugStale=false;q("#my-bugs").replaceChildren();q("#bug-form").reset();q("#bug-filter").value="All";q("#bug-status").textContent="";q("#count-bugs").textContent="—";bugLock(false);
   q("#portal-id").textContent="";q("#count-note").textContent="";q("#count-note").hidden=true;
   q("#member-dashboard").hidden=true;q("#member-login").hidden=false;q("#login-status").textContent=text;
@@ -63,7 +70,7 @@
    card.append(make("p","mp-date","Received: "+date(r.created_at)+" · Updated: "+date(r.updated_at)),make("p","uid","Reference: "+r.id));
   }else{
    card.append(make("p","mp-date","Updated "+date(r.updated_at)));
-   const open=make("button","mp-preview-button","View "+r.kind.toLowerCase());open.type="button";open.onclick=()=>go(r.kind==="Application"?"applications":"appeals");card.append(open);
+   const open=make("button","mp-preview-button","View "+r.kind.toLowerCase());open.type="button";open.onclick=()=>go("applications");card.append(open);
   }
   return card;
  }
@@ -79,8 +86,8 @@
  function render(){
   const terminal=r=>tracking.terminal(r.status),recent=r=>{const d=Date.parse(r.updated_at),now=Date.now();return Number.isFinite(d)&&d>=now-7*86400000&&d<=now};
   const rows=allRows();
-  const counts=[rows.filter(r=>r.kind==="Application"&&!terminal(r)).length,rows.filter(r=>r.kind==="Appeal"&&!terminal(r)).length,rows.filter(terminal).length,rows.filter(recent).length];
-  ["#count-applications","#count-appeals","#count-completed","#count-updates"].forEach((id,i)=>q(id).textContent=loaded&&appLoaded?String(counts[i]):"—");
+  const counts=[rows.filter(r=>r.kind==="Application"&&!terminal(r)).length,rows.filter(terminal).length,rows.filter(recent).length];
+  ["#count-applications","#count-completed","#count-updates"].forEach((id,i)=>q(id).textContent=loaded&&appLoaded?String(counts[i]):"—");
   const countNote=q("#count-note");countNote.hidden=loaded&&appLoaded&&!hasMore&&!appMore&&!stale&&!appStale;countNote.textContent=!loaded||!appLoaded?"Some request counts are unavailable until both sources load.":stale||appStale?"Showing the last successfully loaded counts. Refresh to check for changes.":"Counts reflect "+rows.length+" loaded records. Load older requests for a fuller total.";
   const sorted=[...rows].sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at));
   const preview=q("#request-preview"),updates=q("#recent-preview"),allUpdates=q("#recent-updates"),list=q("#my-requests");
@@ -91,7 +98,7 @@
   if(!preview.children.length)preview.append(make("p","mp-empty card",loaded&&appLoaded&&!hasMore&&!appMore?"No requests yet. Share your portal ID privately with authorised staff handling your request.":emptyText()));
   for(const el of [updates,allUpdates])if(!el.children.length)el.append(make("p","mp-empty",loaded&&appLoaded&&!hasMore&&!appMore?"No request updates yet.":emptyText()));
   const matches=sorted.filter(r=>
-   (page!=="applications"||r.kind==="Application")&&(page!=="appeals"||r.kind==="Appeal")&&(page!=="completed"||terminal(r))&&
+   (page!=="applications"||r.kind==="Application")&&(page!=="completed"||terminal(r))&&
    (page==="completed"||filter==="All"||filter==="Active"&&!terminal(r)||filter==="Closed"&&terminal(r)));
   for(const r of matches)list.append(requestCard(r));
   if(!list.children.length)list.append(make("p","mp-empty card",emptyText()));
@@ -124,7 +131,7 @@
    const next=await tracking.lookup(token,uid,reset?0:offset);
    if(run!==epoch)return;
    if(!Array.isArray(next)||next.some(r=>r.member_id!==uid))throw Error("Unexpected request data");
-   const merged=new Map((reset?[]:rows).map(r=>[r.id,r]));for(const row of next)merged.set(row.id,row);
+   const merged=new Map((reset?[]:rows).map(r=>[r.id,r]));for(const row of next)if(row.kind==="Application")merged.set(row.id,row);
    rows=[...merged.values()];offset=(reset?0:offset)+next.length;hasMore=next.length===25;loaded=true;stale=false;render();
    notice("Last refreshed: "+date(new Date()));
   }catch(e){
@@ -157,7 +164,7 @@
   try{
    const next=await bugs.list(token,{uid,offset:reset?0:bugOffset});if(run!==epoch)return;
    if(!Array.isArray(next)||next.some(r=>r.member_id!==uid))throw Error("Unexpected report data");
-   const merged=new Map((reset?[]:bugRows).map(r=>[r.id,r]));for(const row of next)merged.set(row.id,row);
+   const merged=new Map((reset?[]:bugRows).map(r=>[r.id,r]));for(const row of next)if(row.kind==="Application")merged.set(row.id,row);
    bugRows=[...merged.values()];bugOffset=(reset?0:bugOffset)+next.length;bugMore=next.length===25;bugLoaded=true;bugStale=false;
    if(!preserveNotice)bugNotice(bugMore?"Showing loaded reports only. Load older reports to see more.":"");renderBugs();
   }catch(e){if(run!==epoch)return;if(e.status===401){leave("Session expired. Sign in again.");return}bugStale=bugLoaded;bugNotice((preserveNotice?"Report saved. ":"")+(bugLoaded?"Could not refresh. Showing previous reports.":"Could not load reports. Try Refresh."));bugLock(false);renderBugs()}
