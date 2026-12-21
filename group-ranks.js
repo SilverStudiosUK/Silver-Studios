@@ -42,20 +42,67 @@
   request("/rest/v1/ss_roblox_groups?id=eq.1&select=groups,revision",token).then(rows=>{if(!active())return;const row=rows?.[0];if(!row||!Array.isArray(row.groups)||!Number.isInteger(row.revision))throw Error("Group catalogue is not installed.");records=row.groups;revision=row.revision;status.textContent="Up to 40 groups. Use Save group list to apply changes.";busy=false;render()}).catch(e=>{if(active())status.textContent=e.message});
  }
  function showMember(container,token,active){
-  const card=make("div","card mp-panel"),form=make("form"),label=make("label","","Your Roblox username"),input=make("input"),submit=make("button","primary","Check my ranks"),status=make("p","hint"),results=make("div","mp-list");
-  input.id="rank-username";label.htmlFor=input.id;input.required=true;input.maxLength=20;input.minLength=3;input.autocomplete="off";input.spellcheck=false;input.pattern="[A-Za-z0-9_]{3,20}";input.placeholder="Roblox username, not display name";submit.type="submit";status.setAttribute("role","status");
-  form.append(label,input,submit);card.append(make("h2","","Check your Roblox ranks"),make("p","hint","Enter your own Roblox username. Rank results are from public Roblox membership information; account ownership is not verified. No password is needed. Your username is not saved by this feature."),form,status);
-  container.replaceChildren(card,results);
-  input.oninput=()=>{results.replaceChildren();status.textContent="";};
-  form.onsubmit=async e=>{e.preventDefault();if(!active()||submit.disabled)return;submit.disabled=true;input.disabled=true;results.replaceChildren();status.textContent="Checking ranks…";
-   try{const data=await request("/functions/v1/roblox-group-ranks",token,{username:input.value.trim()});if(!active())return;if(!Array.isArray(data?.groups))throw Error("Invalid rank response.");
-    if(!data.groups.length){status.textContent="No Roblox groups are configured yet.";return}
-    status.textContent="Public ranks for "+data.username+" · checked "+new Date(data.checkedAt).toLocaleString("en-GB")+". Not verified ownership.";
-    for(const group of data.groups){if(!idOk(group.id)||typeof group.label!=="string"||!(group.role===null||typeof group.role==="string"))throw Error("Unexpected rank information.");const row=make("article","card mp-request"),head=make("div","item-head"),title=make("div");title.append(make("div","mp-kicker","Roblox community"),make("h2","",group.label));const badge=make("span","mp-state",group.role??"No visible membership");head.append(title,badge);const link=make("a","mp-preview-button","View community ↗");link.href="https://www.roblox.com/communities/"+group.id;link.target="_blank";link.rel="noopener noreferrer";row.append(head,link);results.append(row)}
-   }catch(e){if(active()){results.replaceChildren();status.textContent=e.message}}
-   finally{if(active()){submit.disabled=false;input.disabled=false}}
+  const card=make("div","card mp-panel"),status=make("p","hint","Checking linked account…"),results=make("div","mp-list"),actions=make("div");
+  const heading=make("h2","","Your verified account"),description=make("p","hint","Link your Roblox account using its official authorisation page. Your verified account ID and username are stored with your portal account to show your ranks. No passwords or Roblox tokens are saved. This does not grant website staff access. You can unlink at any time.");
+  status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+  card.append(heading,description,actions,status);container.replaceChildren(card,results);
+  const api=data=>request("/functions/v1/roblox-group-ranks",token,data);
+  let linked=null,busy=false,channel=null,popup=null,timeout=null;
+  const connect=button("Link my Roblox account","primary"),refresh=button("Check my ranks","primary"),unlink=button("Unlink account"),retry=button("Reload account");
+  function controls(){
+   actions.replaceChildren();if(linked===null)actions.append(retry);else if(linked.linked)actions.append(refresh,unlink);else actions.append(connect);
+   for(const b of [connect,refresh,unlink,retry])b.disabled=busy;
+  }
+  function clearFlow(){if(channel){channel.close();channel=null}clearTimeout(timeout);timeout=null;try{popup?.close()}catch{}popup=null}
+  async function load(){
+   if(busy||!active())return;busy=true;controls();
+   try{const r=await api({action:"status"});if(!active())return;if(typeof r?.linked!=="boolean")throw Error("Invalid account response.");
+    linked=r;heading.textContent=r.linked?"Linked account: "+r.username:"Link your Roblox account";status.textContent=r.linked?"Ownership verified when linked. Click Check my ranks.":"No account linked. Use the button to verify your own account.";
+   }catch(e){if(active())status.textContent=e.message}finally{busy=false;if(active())controls()}
+  }
+  async function ranks(){
+   if(busy||!active()||!linked?.linked)return;busy=true;controls();results.replaceChildren();status.textContent="Checking your verified ranks…";
+   try{const data=await api({action:"ranks"});if(!active())return;if(data?.linked!==true||!Array.isArray(data.groups))throw Error("Invalid rank response.");
+    status.textContent="Ranks for "+data.username+" · checked "+new Date(data.checkedAt).toLocaleString("en-GB");
+    if(!data.groups.length){status.textContent="No groups are configured yet.";return}
+    for(const group of data.groups){if(!idOk(group.id)||typeof group.label!=="string"||!(group.role===null||typeof group.role==="string"))throw Error("Unexpected rank information.");
+     const row=make("article","card mp-request"),head=make("div","item-head"),title=make("div");title.append(make("div","mp-kicker","Roblox community"),make("h2","",group.label));head.append(title,make("span","mp-state",group.role??"No visible membership"));const link=make("a","mp-preview-button","View community ↗");link.href="https://www.roblox.com/communities/"+group.id;link.target="_blank";link.rel="noopener noreferrer";row.append(head,link);results.append(row)}
+   }catch(e){if(active()){results.replaceChildren();status.textContent=e.message}}finally{busy=false;if(active())controls()}
+  }
+  retry.onclick=()=>void load();
+  refresh.onclick=()=>void ranks();
+  unlink.onclick=async()=>{if(busy||!active()||!confirm("Unlink your verified Roblox account from this portal?"))return;busy=true;controls();
+   try{await api({action:"unlink"});if(!active())return;linked={linked:false};results.replaceChildren();heading.textContent="Link your Roblox account";status.textContent="Account unlinked."}
+   catch(e){if(active())status.textContent=e.message}finally{busy=false;if(active())controls()}
   };
-  return ()=>{if(active())form.requestSubmit()};
+  connect.onclick=async()=>{
+   if(busy||!active())return;if(!("BroadcastChannel" in window)){status.textContent="Use a current desktop browser for account linking.";return}
+   popup=window.open("about:blank","_blank","popup,width=640,height=750");if(!popup){status.textContent="Allow pop-ups for this website and try again.";return}
+   try{popup.opener=null}catch{}
+   busy=true;controls();status.textContent="Preparing a secure connection…";
+   try{
+    const r=await api({action:"start"});if(!active()){clearFlow();return}
+    if(typeof r?.state!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(r.state))throw Error("Invalid verification state.");
+    const url=new URL(r.url);if(url.origin!=="https://apis.roblox.com"||url.pathname!=="/oauth/v1/authorize"||url.searchParams.get("state")!==r.state)throw Error("Invalid verification link.");
+    const state=r.state;channel=new BroadcastChannel("ss-rank-link-"+state);let processing=false;
+    channel.onmessage=async e=>{
+     if(processing||!active()||e.data?.state!==state||e.data?.type!=="callback")return;processing=true;
+     clearTimeout(timeout);status.textContent="Confirming your Roblox account…";
+     try{
+      if(e.data.error||typeof e.data.code!=="string")throw Error("Verification was cancelled. Try again.");
+      const linkedData=await api({action:"finish",state,code:e.data.code});if(!active())return;
+      if(linkedData?.linked!==true)throw Error("Account linking failed.");linked=linkedData;heading.textContent="Linked account: "+linked.username;status.textContent="Account verified. You can now check your own ranks.";
+      channel?.postMessage({type:"done",state,ok:true});
+     }catch(e){if(active())status.textContent=e.message;channel?.postMessage({type:"done",state,ok:false})}
+     finally{busy=false;setTimeout(clearFlow,500);if(active())controls()}
+    };
+    timeout=setTimeout(()=>{clearFlow();busy=false;if(active()){status.textContent="Verification expired. Try again.";controls()}},10*60*1000);
+    popup.location.href=url.href;status.textContent="Complete the Roblox authorisation in the new window. Keep this tab open.";
+   }catch(e){clearFlow();busy=false;if(active()){status.textContent=e.message;controls()}}
+  };
+  window.addEventListener("pagehide",clearFlow,{once:true});
+  controls();void load();
+  return ()=>{if(active())void(linked?.linked?ranks():load())};
  }
  window.SilverGroupRanks={founderView,showMember,parseGroupId};
 })();

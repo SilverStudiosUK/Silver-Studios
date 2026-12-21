@@ -20,7 +20,7 @@
   completed:["Closed requests","View requests with a recorded final decision or closure."],
   updates:["Recent updates","The latest status recorded for each of your requests."],
   bugs:["Bug reports","Submit game issues and follow staff progress privately."],
-  ranks:["My Roblox ranks","Check your public rank in the configured Roblox groups."],
+  ranks:["My Roblox ranks","View the ranks of your verified linked Roblox account."],
   suggestions:["Website suggestions","Submit ideas, vote on approved suggestions and track staff responses."],
   profile:["My profile","Personalise your local dashboard profile."],
   settings:["Settings","Choose how the website looks on this browser."],
