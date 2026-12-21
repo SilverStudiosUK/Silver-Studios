@@ -17,9 +17,9 @@ const sections={
 };
 let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false,rank=null;
 const roleSections={Management:["serverStatus","careers","updates","roadmap","knownIssues"],Ownership:Object.keys(sections),Foundership:Object.keys(sections)};
-const specialTabs={seasonal:"Seasonal themes",maintenance:"Maintenance mode",suggestions:"Website suggestions",robloxGroups:"Roblox groups",applicationForms:"Application builder",applicationReview:"Application reviews",tracking:"Member tracking",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
+const specialTabs={homepageBuilder:"Homepage builder",seasonal:"Seasonal themes",maintenance:"Maintenance mode",suggestions:"Website suggestions",robloxGroups:"Roblox groups",applicationForms:"Application builder",applicationReview:"Application reviews",tracking:"Member tracking",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
 const editable=()=>roleSections[rank]||[];
-const visibleTabs=()=>[...editable(),...(editable().length?["tracking","bugs","applicationReview","suggestions"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity","seasonal"]:[]),...(rank==="Foundership"?["staff","applicationForms","robloxGroups","maintenance"]:[])];
+const visibleTabs=()=>[...editable(),...(editable().length?["tracking","bugs","applicationReview","suggestions"]:[]),...(["Ownership","Foundership"].includes(rank)?["activity","seasonal"]:[]),...(rank==="Foundership"?["staff","applicationForms","robloxGroups","maintenance","homepageBuilder"]:[])];
 const canPublish=()=>editable().includes(current);
 
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
@@ -39,6 +39,7 @@ function render(){
  tabs.forEach(key=>{const b=make("button","",sections[key]?.label||specialTabs[key]);b.type="button";b.setAttribute("aria-current",String(current===key));b.onclick=()=>{if(busy)return;current=key;render()};nav.append(b)});
  q("#publish").hidden=!canPublish();q("#publish").disabled=busy||!canPublish();
  const view=q("#editor");view.replaceChildren();
+ if(current==="homepageBuilder"){const token=session?.access_token;const marker=make("div");view.append(marker);if(window.SilverHomepageBuilder)window.SilverHomepageBuilder.staffView(marker,token,()=>marker.isConnected&&session?.access_token===token&&rank==="Foundership"&&current==="homepageBuilder",setBusy);else marker.textContent="Homepage builder could not load. Refresh the page.";return}
  if(current==="seasonal"){const token=session?.access_token;const marker=make("div");view.append(marker);if(window.SilverSeasonal)window.SilverSeasonal.staffView(marker,token,()=>marker.isConnected&&session?.access_token===token&&["Ownership","Foundership"].includes(rank)&&current==="seasonal",setBusy);else marker.textContent="Seasonal theme manager could not load. Refresh the page.";return}
  if(current==="maintenance"){const token=session?.access_token;const marker=make("div");view.append(marker);if(window.SilverMaintenance)window.SilverMaintenance.founderView(marker,token,()=>marker.isConnected&&session?.access_token===token&&rank==="Foundership"&&current==="maintenance",setBusy);else marker.textContent="Maintenance controls could not load. Refresh the page.";return}
  if(current==="suggestions"){const token=session?.access_token;const marker=make("div");view.append(marker);window.SilverSuggestions.staffView(marker,token,rank,()=>marker.isConnected&&session?.access_token===token&&current==="suggestions"&&!!rank);return}
