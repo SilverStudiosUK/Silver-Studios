@@ -11,10 +11,12 @@
 <link rel="stylesheet" href="member-presence.css?v=1">
 <script src="member-presence.js?v=1" defer></script>
 <link rel="stylesheet" href="maintenance-mode.css?v=2">
-<script src="maintenance-mode.js?v=2" defer></script>
+<script src="maintenance-mode.js?v=3" defer></script>
 <link rel="stylesheet" href="seasonal-themes.css?v=1">
 <script src="seasonal-themes.js?v=2" defer></script>
-<script src="members.js?v=10" defer></script>
+<link rel="stylesheet" href="staff-hub.css?v=1">
+<script src="staff-hub.js?v=1" defer></script>
+<script src="members.js?v=11" defer></script>
 </head>
 <body>
 <header class="mp-header"><a href="./" class="brand"><span class="mark">S<span>S</span></span><div>SILVER STUDIOS<small>PROJECT LONDON</small></div></a><a class="site-link" href="./">Back to website ↗</a></header>
@@ -23,7 +25,7 @@
   <div class="mp-kicker">MEMBERS PORTAL</div><h1>Your community dashboard</h1>
   <p>Sign in with Discord to view your application and appeal progress and the latest updates from staff.</p>
   <button id="discord-login" class="discord-button" type="button">Continue with Discord</button>
-  <p class="hint">No Discord password is entered on this website. Signing in does not verify server membership or grant staff access.</p>
+  <p class="hint">No Discord password is entered on this website. Staff access requires a separate current Discord community-role check.</p>
   <p id="login-status" class="notice" role="status"></p>
 </section>
 <section id="member-dashboard" hidden>
@@ -32,6 +34,7 @@
       <div class="mp-side-title">Members Portal</div>
       <nav class="mp-nav" aria-label="Member dashboard">
         <button type="button" data-page="overview" aria-current="page"><span class="mp-icon" aria-hidden="true">▦</span> Overview</button>
+        <button type="button" id="staff-hub-nav" data-page="staffHub" hidden><span class="mp-icon" aria-hidden="true">▣</span> Staff Hub</button>
         <button type="button" data-page="membersOnline"><span class="mp-icon" aria-hidden="true">●</span> Members Online</button>
         <div id="presence-sidebar-status">Visibility: Private</div>
         <button type="button" data-page="apply"><span class="mp-icon" aria-hidden="true">＋</span> Apply for a role</button>
@@ -123,10 +126,12 @@
       <section id="presence-panel" hidden aria-label="Members Online"></section>
       <section id="profile-panel" hidden aria-label="My profile"></section>
       <section id="settings-panel" hidden aria-label="Website settings"></section>
+      <div id="staff-hub-back" hidden><button type="button" data-go="overview">← Back to Members Portal</button></div>
+      <section id="staff-hub-panel" hidden aria-label="Staff Hub"></section>
       <section id="account-panel" hidden aria-label="Account">
         <section class="card mp-account"><h2>Your portal ID</h2><p>Share this ID privately with authorised staff handling your existing application or appeal. It is not a password.</p>
         <div class="mp-id-line"><code id="portal-id"></code><button id="copy-id" type="button">Copy ID</button></div>
-        <h2>Sign-in method</h2><p>Discord. Your account is not automatically linked to Discord server roles.</p>
+        <h2>Staff Hub access</h2><p id="staff-hub-check-status" role="status">Checking Discord role…</p><button id="staff-hub-check" type="button">Check staff access</button><h2>Sign-in method</h2><p>Discord. Staff Hub access is checked separately against your current Silver Studios community roles.</p>
         </section>
       </section>
       <button id="more-requests" type="button" hidden>Load older requests</button>

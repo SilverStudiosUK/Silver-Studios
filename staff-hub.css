@@ -1,0 +1,33 @@
+/* Staff Hub uses the existing Silver Studios seasonal and personalisation palette. */
+.mp-shell.staff-hub-open{grid-template-columns:minmax(0,1fr)}
+.mp-shell.staff-hub-open>.mp-sidebar{display:none}
+#staff-hub-back{margin:0 0 18px}
+#staff-hub-nav[hidden],#staff-hub-back[hidden],#staff-hub-panel[hidden],.sh-field[hidden]{display:none!important}
+.sh-banner{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;border:1px solid #ad65704d;border-radius:12px;background:linear-gradient(120deg,#ad365622,#12141955);padding:22px;margin:0 0 18px}
+.sh-banner h2,.sh-heading h2{margin:0 0 8px}
+.sh-rank{color:#86d6ad;font-weight:700;margin:8px 0}
+.sh-layout{display:grid;grid-template-columns:215px minmax(0,1fr);gap:18px}
+.sh-nav{display:flex;flex-direction:column;gap:8px;align-self:start}
+.sh-nav button{text-align:left;white-space:normal}
+.sh-nav button[aria-current=page],.sh-actions button[aria-current=page]{border-color:#da607c;background:#a7486540;color:inherit}
+.sh-main,.sh-admin-content{display:grid;gap:14px;min-width:0;align-content:start}
+.sh-heading,.sh-heading p{margin:0}
+.sh-card{padding:18px;display:grid;gap:12px;min-width:0}
+.sh-card h3,.sh-card p{margin:0}
+.sh-copy{white-space:pre-wrap;overflow-wrap:anywhere}
+.sh-note{opacity:.85;font-size:.9rem;overflow-wrap:anywhere}
+.sh-chip{width:fit-content;border:1px solid #8d9c9b66;border-radius:6px;background:#85989716;color:inherit;font-size:.8rem;font-weight:650;padding:4px 9px}
+.sh-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sh-stat{display:grid;text-align:left;gap:6px;min-height:100px;padding:15px;white-space:normal}
+.sh-stat strong{font-size:1.8rem;line-height:1.2}
+.sh-stat span{font-size:.85rem;opacity:.85}
+.sh-actions{display:flex;flex-wrap:wrap;gap:8px}
+.sh-form,.sh-role-list{display:grid;gap:12px}
+.sh-field{display:grid;gap:7px;min-width:0}
+.sh-field>span{font-weight:650;font-size:.9rem}
+.sh-field input:not([type=checkbox]),.sh-field textarea,.sh-field select{width:100%;min-width:0;box-sizing:border-box}
+.sh-field input[type=checkbox]{width:20px;height:20px;accent-color:#d85470}
+.sh-field textarea{resize:vertical}
+.sh-role-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;border-bottom:1px solid #a0a0a033;padding-bottom:10px}
+.sh-role-row .sh-actions{align-items:center}
+@media(max-width:760px){.sh-layout{grid-template-columns:minmax(0,1fr)}.sh-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sh-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-role-row{grid-template-columns:minmax(0,1fr)}}

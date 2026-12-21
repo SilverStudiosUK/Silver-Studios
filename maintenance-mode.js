@@ -1,13 +1,13 @@
 "use strict";
 (()=>{
  const cfg=window.SILVER_BACKEND||{},base=String(cfg.url||"").replace(/\/$/,""),key=String(cfg.publishableKey||"");
- const scopes={homepage:"Public homepage",members:"Members Portal",applications:"Applications",appeals:"Appeal tracking",bugs:"Bug reports",suggestions:"Website suggestions",ranks:"Roblox ranks",presence:"Members Online"};
+ const scopes={homepage:"Public homepage",members:"Members Portal",applications:"Applications",appeals:"Appeal tracking",bugs:"Bug reports",suggestions:"Website suggestions",ranks:"Roblox ranks",presence:"Members Online",staffhub:"Staff Hub"};
  const homeSections={"section:hb-about":"About the community","section:careers":"Public applications","section:leadership":"Leadership","section:rules":"Community rules","section:updates":"Development updates","section:roadmap":"Development roadmap","section:known-issues":"Known issues"};
- const memberScopes=["members","applications","appeals","bugs","suggestions","ranks","presence"];
+ const memberScopes=["members","applications","appeals","bugs","suggestions","ranks","presence","staffhub"];
  const scopeOK=s=>typeof s==="string"&&(Object.hasOwn(scopes,s)||Object.hasOwn(homeSections,s)||s==="seasonal"||/^section:custom-[a-f0-9-]{36}$/.test(s));
  const validCatalogue=a=>Array.isArray(a)&&a.length<=20&&a.every(c=>c&&typeof c.scope==="string"&&/^section:custom-[a-f0-9-]{36}$/.test(c.scope)&&typeof c.label==="string"&&c.label.length<=100&&typeof c.visible==="boolean")&&new Set(a.map(c=>c.scope)).size===a.length;
  const labelFor=(scope,d)=>scopes[scope]||homeSections[scope]||(scope==="seasonal"?"Seasonal themes":d?.catalogue?.find(c=>c.scope===scope)?.label||"Custom section");
- const pages={apply:"applications",applications:"applications",appeals:"appeals",bugs:"bugs",suggestions:"suggestions",ranks:"ranks",membersOnline:"presence"};
+ const pages={apply:"applications",applications:"applications",appeals:"appeals",bugs:"bugs",suggestions:"suggestions",ranks:"ranks",membersOnline:"presence",staffHub:"staffhub"};
  const dateFormat=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
  const longFormat=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZoneName:"short"});
  const make=(tag,cls,content)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(content!==undefined)el.textContent=content;return el};
@@ -16,7 +16,7 @@
  const field=(label,input)=>{const el=make("label","maint-field");el.append(make("span","",label),input);return el};
  const date=s=>s===null?NaN:Date.parse(s);
  const validDate=s=>s===null||typeof s==="string"&&Number.isFinite(date(s));
- const valid=d=>!!d&&typeof d.enabled==="boolean"&&Array.isArray(d.scopes)&&d.scopes.length<=36&&new Set(d.scopes).size===d.scopes.length&&d.scopes.every(scopeOK)&&typeof d.message==="string"&&d.message.length<=500&&validDate(d.starts_at)&&validDate(d.estimated_end)&&(!d.enabled||d.scopes.length>0&&d.message.trim().length>0)&&d.scope_messages&&typeof d.scope_messages==="object"&&!Array.isArray(d.scope_messages)&&Object.entries(d.scope_messages).every(([k,v])=>d.scopes.includes(k)&&typeof v==="string"&&v.length<=500&&v.trim().length>0);
+ const valid=d=>!!d&&typeof d.enabled==="boolean"&&Array.isArray(d.scopes)&&d.scopes.length<=37&&new Set(d.scopes).size===d.scopes.length&&d.scopes.every(scopeOK)&&typeof d.message==="string"&&d.message.length<=500&&validDate(d.starts_at)&&validDate(d.estimated_end)&&(!d.enabled||d.scopes.length>0&&d.message.trim().length>0)&&d.scope_messages&&typeof d.scope_messages==="object"&&!Array.isArray(d.scope_messages)&&Object.entries(d.scope_messages).every(([k,v])=>d.scopes.includes(k)&&typeof v==="string"&&v.length<=500&&v.trim().length>0);
  const asLondon=ms=>{const p=Object.fromEntries(dateFormat.formatToParts(ms).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute};
  function fromLondon(value){
   if(!value)return null;

@@ -2,7 +2,7 @@
 (()=>{
  const q=s=>document.querySelector(s),api=window.SilverAPI,tracking=window.SilverTracking,bugs=window.SilverBugs,A=window.SilverApplications;
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
- let refreshRanks=null,refreshSuggestions=null,presence=null;
+ let refreshRanks=null,refreshSuggestions=null,presence=null,staffHub=null;
  let session=null,rows=[],page="overview",filter="All",offset=0,busy=false,expiryTimer,epoch=0,hasMore=false,loaded=false,stale=false;
  let bugRows=[],bugOffset=0,bugMore=false,bugLoaded=false,bugBusy=false,bugStale=false;
  let appRows=[],appOffset=0,appMore=false,appLoaded=false,appBusy=false,appStale=false,forms=[],formsOffset=0,formsMore=false,formsBusy=false,formSaving=false;
@@ -11,6 +11,7 @@
  const notice=t=>q("#member-status").textContent=t;
  const pageInfo={
   overview:["Welcome to your dashboard","Keep track of your requests and the latest staff updates."],
+  staffHub:["Staff Hub","Your verified staff resources and services."],
   membersOnline:["Members Online","See who chooses to share their presence in the portal."],
   apply:["Apply for a role","Choose an available application and submit it here."],
   applications:["My applications","View progress and past application decisions."],
@@ -30,6 +31,7 @@
  const requestsPage=()=>["applications","appeals","all","completed"].includes(page);
  function lock(state){busy=state;for(const id of ["#member-reload","#more-requests"])q(id).disabled=state}
  function leave(text){
+  staffHub?.close();staffHub=null;q("#staff-hub-panel").replaceChildren();q("#staff-hub-panel").hidden=true;q("#staff-hub-back").hidden=true;q("#staff-hub-nav").hidden=true;q("#staff-hub-check-status").textContent="Checking Discord role…";q(".mp-shell").classList.remove("staff-hub-open");
   const closing=presence?.close();presence=null;q("#presence-panel").replaceChildren();q("#presence-panel").hidden=true;q("#presence-sidebar-status").textContent="Visibility: Private";
   window.SilverPersonalisation?.clearProfile();q("#profile-panel").replaceChildren();q("#settings-panel").replaceChildren();
   refreshRanks=null;refreshSuggestions=null;q("#ranks-panel").replaceChildren();q("#suggestions-panel").replaceChildren();
@@ -93,16 +95,19 @@
    (page==="completed"||filter==="All"||filter==="Active"&&!terminal(r)||filter==="Closed"&&terminal(r)));
   for(const r of matches)list.append(requestCard(r));
   if(!list.children.length)list.append(make("p","mp-empty card",emptyText()));
-  q("#more-requests").hidden=(!hasMore&&!appMore)||["account","bugs","apply","ranks","suggestions","profile","settings","membersOnline"].includes(page);
+  q("#more-requests").hidden=(!hasMore&&!appMore)||["account","bugs","apply","ranks","suggestions","profile","settings","membersOnline","staffHub"].includes(page);
   for(const b of document.querySelectorAll(".mp-filters button")){b.hidden=page==="completed";b.setAttribute("aria-pressed",String(b.dataset.filter===filter))}
  }
  function go(next,focus=true){
   if(!Object.hasOwn(pageInfo,next)||!session)return;
   if(paused(next)){notice(maintenance?.messageForPage?.(next)||"This service is temporarily paused for maintenance.");return;}
   if(page==="membersOnline"&&next!=="membersOnline")presence?.unmount();
+  if(page==="staffHub"&&next!=="staffHub")staffHub?.unmount();
   page=next;filter="All";q("#page-title").textContent=pageInfo[page][0];q("#page-subtitle").textContent=pageInfo[page][1];
   q("#overview-panel").hidden=page!=="overview";q("#requests-panel").hidden=!requestsPage();q("#updates-panel").hidden=page!=="updates";q("#account-panel").hidden=page!=="account";q("#ranks-panel").hidden=page!=="ranks";q("#suggestions-panel").hidden=page!=="suggestions";q("#bugs-panel").hidden=page!=="bugs";q("#apply-panel").hidden=page!=="apply";
   q("#presence-panel").hidden=page!=="membersOnline";
+  q("#staff-hub-panel").hidden=page!=="staffHub";q("#staff-hub-back").hidden=page!=="staffHub";q(".mp-shell").classList.toggle("staff-hub-open",page==="staffHub");
+  if(page==="staffHub"){if(staffHub)staffHub.mount(q("#staff-hub-panel"));else q("#staff-hub-panel").textContent="Staff Hub unavailable. Refresh the website.";}
   if(page==="membersOnline"){if(presence){const run=epoch;presence.mount(q("#presence-panel"),()=>run===epoch&&page==="membersOnline"&&!!session)}else q("#presence-panel").textContent="Members Online is unavailable. Refresh the website.";}
   q("#profile-panel").hidden=page!=="profile";q("#settings-panel").hidden=page!=="settings";
   q("#member-reload").hidden=["profile","settings"].includes(page);
@@ -220,7 +225,8 @@
   if(session&&paused(page)){const detail=maintenance?.messageForPage?.(page);go("overview",false);notice(detail||"That service is temporarily paused for maintenance.");}
  }
  maintenance?.subscribe(syncMaintenance);
- q("#member-reload").onclick=()=>page==="membersOnline"?presence?.refresh():page==="suggestions"?refreshSuggestions?.():page==="ranks"?refreshRanks?.():Promise.all([...(page!=="bugs"?[load(true),loadApplications(true)]:[]),...(page==="apply"?[loadForms(true)]:[]),...(page==="bugs"||page==="overview"?[loadBugs(true)]:[])]);q("#more-requests").onclick=()=>Promise.all([...(hasMore?[load(false)]:[]),...(appMore?[loadApplications(false)]:[])]);
+ q("#staff-hub-check").onclick=()=>staffHub?.verify();
+ q("#member-reload").onclick=()=>page==="staffHub"?staffHub?.refresh():page==="membersOnline"?presence?.refresh():page==="suggestions"?refreshSuggestions?.():page==="ranks"?refreshRanks?.():Promise.all([...(page!=="bugs"?[load(true),loadApplications(true)]:[]),...(page==="apply"?[loadForms(true)]:[]),...(page==="bugs"||page==="overview"?[loadBugs(true)]:[])]);q("#more-requests").onclick=()=>Promise.all([...(hasMore?[load(false)]:[]),...(appMore?[loadApplications(false)]:[])]);
  document.querySelectorAll(".mp-nav button").forEach(b=>b.onclick=()=>go(b.dataset.page));
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  document.querySelectorAll(".mp-filters button").forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render()});
@@ -238,6 +244,9 @@
    const auth=await tracking.exchange(code);if(!auth?.access_token)throw Error("No session");const user=await api.user(auth.access_token);
    if(!tracking.uuid(user?.id)||!user.app_metadata?.providers?.includes("discord")&&user.app_metadata?.provider!=="discord")throw Error("Discord required");
    session={access_token:auth.access_token,user};
+   const hubEpoch=epoch;const hubToken=session.access_token;
+   staffHub=window.SilverStaffHub?.connect(hubToken,()=>hubEpoch===epoch&&session?.access_token===hubToken,(ok,msg)=>{q("#staff-hub-nav").hidden=!ok;q("#staff-hub-check-status").textContent=msg;});
+   if(staffHub)void staffHub.verify();else q("#staff-hub-check-status").textContent="Staff Hub is unavailable.";
    if(!paused("membersOnline"))createPresence();
    q("#portal-id").textContent=user.id;q("#member-login").hidden=true;q("#member-dashboard").hidden=false;
    expiryTimer=setTimeout(()=>leave("Session expired. Sign in again."),Math.max(1000,(Number(auth.expires_in)||3600)*1000-10000));go("overview",false);await Promise.all([load(true),loadBugs(true),loadApplications(true)]);
