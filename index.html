@@ -10,25 +10,26 @@
 <script src="config.js" defer></script>
 <script src="backend-config.js" defer></script>
 <script src="backend.js" defer></script>
-<script src="live-config.js" defer></script>
+<script src="live-config.js?v=2" defer></script>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="silver-theme.css?v=1">
 <link rel="stylesheet" href="silver-personalisation.css?v=1">
 <script src="silver-personalisation.js?v=1" defer></script>
 <link rel="stylesheet" href="maintenance-mode.css?v=2">
-<script src="maintenance-mode.js?v=4" defer></script>
+<script src="maintenance-mode.js?v=5" defer></script>
 <link rel="stylesheet" href="seasonal-themes.css?v=1">
 <script src="seasonal-themes.js?v=2" defer></script>
 <link rel="stylesheet" href="homepage-builder.css?v=1">
-<script src="homepage-builder.js?v=2" defer></script>
+<script src="homepage-builder.js?v=3" defer></script>
 <link rel="stylesheet" href="fleet-showcase.css?v=1">
 <script src="fleet-showcase.js?v=1" defer></script>
 <style>
 /* Hide only the roadmap shortcut inside the announcements heading. */
 #updates > .section-head > a[href="#roadmap"] { display: none !important; }
 </style>
+<link rel="stylesheet" href="website-v2.css?v=1">
 </head>
-<body>
+<body class="ss-v2-home">
 
 <a class="skip" href="#main">Skip to content</a>
 
@@ -51,7 +52,7 @@
     <a href="#rules">Rules</a>
     <a href="#updates">Announcements</a>
     <a href="#fleet-showcase">Fleets &amp; uniforms</a>
-    <a href="#support">Support</a>
+    <a href="#support">Community links</a>
     <a href="admin.html">Staff Portal</a>
   </nav>
 
@@ -65,9 +66,9 @@
 <section id="home" class="hero">
  <div class="hero-copy">
 
-  <div class="eyebrow"><span></span> SILVER STUDIOS PRESENTS</div>
+  <div class="eyebrow"><span></span> BRITISH ROLEPLAY ON ROBLOX</div>
 
-  <h1>PROJECT<br><em>LONDON.</em></h1>
+  <h1>PROJECT <em>LONDON.</em></h1>
 
   <p>British roleplay on Roblox. Discover the city, create your character and become part of the Silver Studios community.</p>
 
@@ -89,7 +90,7 @@
   <div><span>01</span><a href="#careers">Join the team</a></div>
   <div><span>02</span><a href="#rules">Read community rules</a></div>
   <div><span>03</span><a href="#updates">Community announcements</a></div>
-  <div><span>04</span><a href="#support">Get support</a></div>
+  <div><span>04</span><a href="#fleet-showcase">Explore fleets &amp; uniforms</a></div>
 </div>
 
 <section id="hb-about" class="section about" aria-labelledby="about-title">
@@ -111,21 +112,21 @@
 
   <div class="section-head">
     <div>
-      <div class="eyebrow">JOIN OUR TEAM</div>
-      <h2>Applications</h2>
+      <div class="eyebrow">RECRUITMENT</div>
+      <h2>Recruitment centre</h2>
     </div>
   </div>
 
   <div class="career-card">
 
-    <h3>Applications have moved!</h3>
+    <h3>Make a difference in our community.</h3>
 
-    <p>All Silver Studios department and staff applications are now handled through our official Members Portal.</p>
+    <p>Explore community staff opportunities through the Members Portal.</p>
 
-    <p>Browse available applications, submit your answers, track your progress and receive updates from management.</p>
+    <p>Browse open applications, submit your answers and track decisions from management.</p>
 
     <a class="button primary" href="members.html">
-      Open Members Portal
+      Browse applications
     </a>
 
   </div>
@@ -155,8 +156,8 @@
  <div>
    <div class="eyebrow">COMMUNITY STANDARDS</div>
    <h2>Community rules</h2>
-   <p>Be respectful, play fairly and follow staff instructions. These draft rules can be updated to match your official handbook.</p>
-   <a class="button secondary" data-link="rules" href="#support">Full community handbook</a>
+   <p>Find the standards that keep Project London welcoming and fair.</p>
+   <label class="v2-search-label" for="rule-search">Find a rule</label><input id="rule-search" type="search" placeholder="Search community rules"><p id="rule-results" role="status"></p>
  </div>
 
  <div class="rule-list" id="rules-list"></div>
@@ -184,14 +185,13 @@
 <section id="support" class="section support">
 
  <div>
-   <div class="eyebrow">NEED HELP?</div>
-   <h2>We're here to help.</h2>
-   <p>For assistance, reports, appeals or community questions, use the appropriate official channels once they are linked.</p>
+   <div class="eyebrow">DISCORD</div>
+   <h2>Community links</h2>
+   <p>Join the community for news and conversation, or use the dedicated appeals server for ban appeals.</p>
  </div>
 
  <div class="support-options">
-   <a class="button secondary" data-link="support" href="#support">Open a support ticket</a>
-   <a class="button secondary" data-link="appeals" href="#support">Submit an appeal</a>
+   <a class="button secondary" data-link="appeals" href="#support">Appeals Discord</a>
    <a class="button primary" data-link="discord" href="#support">Community Discord</a>
  </div>
 
@@ -207,7 +207,7 @@
 
   <p>© <span id="year">2026</span> Silver Studios. Community website.</p>
 
-  <a href="#home">Back to top ↑</a>
+  <div class="v2-footer-nav"><strong>Explore</strong><a href="#leadership">Leadership</a><a href="#rules">Community rules</a><a href="#roadmap">Development roadmap</a></div><div class="v2-footer-nav"><strong>Community</strong><a href="members.html">Members Portal</a><a href="#support">Discord servers</a><a href="#home">Back to top ↑</a></div>
 </footer>
 
 <dialog id="notice">

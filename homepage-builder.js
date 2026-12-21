@@ -3,7 +3,7 @@
  const cfg=window.SILVER_BACKEND||{},base=String(cfg.url||"").replace(/\/$/,""),key=String(cfg.publishableKey||"");
  const builtins=[
  ["hb-about","About",false],["careers","Applications",true],["leadership","Leadership",true],
- ["rules","Rules",true],["updates","Updates",true],["roadmap","Roadmap",false],["known-issues","Known issues",false],["fleet-showcase","Fleets & Uniforms",true],["support","Support",true]];
+ ["rules","Rules",true],["updates","Updates",true],["roadmap","Roadmap",false],["known-issues","Known issues",false],["fleet-showcase","Fleets & Uniforms",true],["support","Community links",true]];
  const types={text:"Text section",announcement:"Announcement banner",gallery:"Image gallery",faq:"Frequently asked questions",milestones:"Milestones",links:"Featured links"};
  const defaults=()=>builtins.map(([id,label,nav])=>({id,kind:"builtin",label,visible:true,nav,title:"",body:"",items:[]}));
  const labels=Object.fromEntries(builtins.map(([id,label])=>[id,label]));
@@ -86,7 +86,7 @@
    // Keep Home, Staff Portal and settings; reuse existing section links/listeners.
    for(const b of layout){
     const a=existing.get(b.id)||el("a","",b.label);
-    a.href="#"+b.id;a.textContent=b.label;a.addEventListener("click",closeMobileNav);
+    a.href="#"+b.id;a.textContent=b.id==="support"?"Community links":b.label;a.addEventListener("click",closeMobileNav);
     newNav.set(b.id,a);
     if(b.nav&&b.visible)nav.insertBefore(a,staff);else a.remove();
    }
@@ -227,7 +227,7 @@
     check("Show section on homepage",b.visible,v=>b.visible=v,b.id==="support"),
     check("Show link in navigation",b.nav,v=>b.nav=v,b.id==="support"));
    if(b.kind==="builtin"){
-    edit.append(el("p","hint",b.id==="support"?"Support and its navigation link cannot be hidden.":"Use the existing Staff Portal tabs to edit this section’s content."));return;
+    edit.append(el("p","hint",b.id==="support"?"Community links and their navigation link cannot be hidden.":"Use the existing Staff Portal tabs to edit this section’s content."));return;
    }
    edit.append(field("Section heading",b.title,v=>{b.title=v;renderList()}),field("Section description / text",b.body,v=>b.body=v,{max:1200,area:true}));
    if(!["text","announcement"].includes(b.kind)){

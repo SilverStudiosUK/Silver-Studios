@@ -36,11 +36,28 @@ renderCareers();
 document.querySelectorAll(".filter").forEach(b=>b.onclick=()=>{
  document.querySelectorAll(".filter").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",String(x===b))}); renderCareers(b.dataset.filter)
 });
-cfg.leadership.forEach(l=>{
- const card=el("article","leader-card");card.append(el("span","leader-mark",l.role.slice(0,1)),el("h3","",l.role),el("div","leader-name",l.name),el("p","",l.description));document.querySelector("#leadership-grid").append(card)
-});
+const teams=new Map();
+for(const l of cfg.leadership){if(!teams.has(l.role))teams.set(l.role,[]);teams.get(l.role).push(l);}
+for(const [role,people] of teams){
+ const card=el("article","leader-card v2-team"),header=el("div","v2-team-head");
+ header.append(el("h3","",role),el("span","v2-team-count",people.length+" "+(people.length===1?"member":"members")));card.append(header);
+ const names=el("div","v2-team-members");
+ for(const person of people){const row=el("div","v2-person");row.append(el("span","leader-mark",person.name.slice(0,1).toUpperCase()),el("div","leader-name",person.name));names.append(row);}
+ card.append(names);
+ const duties=el("div","v2-team-duties");duties.append(el("h4","","Rank duties"));
+ const byDuty=new Map();
+ for(const person of people){const description=person.description||"";if(!byDuty.has(description))byDuty.set(description,[]);byDuty.get(description).push(person.name);}
+ for(const [description,owners] of byDuty){if(byDuty.size>1)duties.append(el("strong","",owners.join(", ")));duties.append(el("p","",description||"No duties listed."));}
+ card.append(duties);document.querySelector("#leadership-grid").append(card);
+}
 cfg.rules.forEach((r,i)=>{
  const d=el("details","rule");const s=el("summary");s.append(el("span","rule-number",String(i+1).padStart(2,"0")),el("span","",r.title),el("span","rule-plus","+"));d.append(s,el("p","",r.detail));document.querySelector("#rules-list").append(d);
+});
+const ruleSearch=document.querySelector("#rule-search");
+if(ruleSearch)ruleSearch.addEventListener("input",()=>{
+ const q=ruleSearch.value.trim().toLowerCase();let count=0;
+ document.querySelectorAll("#rules-list .rule").forEach(rule=>{const match=rule.textContent.toLowerCase().includes(q);rule.hidden=!match;if(match)count++;});
+ document.querySelector("#rule-results").textContent=q?count+" matching "+(count===1?"rule":"rules"):"";
 });
 cfg.updates.forEach(u=>{
  const c=el("article","update-card");c.append(el("span","update-tag",u.tag),el("h3","",u.title),el("p","",u.description));if(u.date)c.append(el("time","",u.date));if(safeUrl(u.url)){const a=el("a","career-action","Read update");bindLink(a,u.url,u.title);c.append(a)}document.querySelector("#updates-grid").append(c)

@@ -36,7 +36,7 @@
   if(!r.ok)throw Error(r.status===401||r.status===403?"Foundership access required.":data?.message||"Maintenance service unavailable.");
   return data;
  }
- let current=null,loading=false,last=0,stale=false;
+ let current=null,loading=false,last=0,stale=false,lastSuccess=0;
  const listeners=new Set();
  const blockedScope=scope=>!!(current?.active&&(current.scopes.includes(scope)||(memberScopes.includes(scope)&&current.scopes.includes("members"))));
  const blockedPage=page=>page in pages&&blockedScope(pages[page]);
@@ -46,11 +46,13 @@
  function subscribe(fn){listeners.add(fn);fn(current,stale);return ()=>listeners.delete(fn)}
  function emit(){document.body.classList.toggle("maint-seasonal-paused",blockedScope("seasonal"));for(const fn of listeners)try{fn(current,stale)}catch(e){console.error("Maintenance display unavailable",e)}}
  async function refresh(){
-  if(loading||document.visibilityState==="hidden")return;
+  if(loading||document.visibilityState==="hidden")return false;
   loading=true;last=Date.now();
   try{const data=await rpc("public");if(!valid(data)||!validCatalogue(data.catalogue)||typeof data.active!=="boolean"||data.active&&!data.enabled)throw Error("Invalid maintenance response");
+   lastSuccess=Date.now();
    if(JSON.stringify(current)!==JSON.stringify(data)||stale){current=data;stale=false;emit()}
-  }catch{if(!stale){stale=true;emit()}}
+   return true;
+  }catch{if(!stale){stale=true;emit()}return false;}
   finally{loading=false}
  }
  function checkedDate(text,s){const row=make("p","maint-date");row.append(make("span","",text),make("strong","",s?longFormat.format(date(s)):"To be confirmed"));return row}
@@ -62,10 +64,18 @@
   const h=make("h1","","We'll be back shortly.");h.tabIndex=-1;
   content.append(chip,h,make("p","maint-description",messageFor(isMember?"members":"homepage",state)),checkedDate("Estimated completion",state.estimated_end),make("p","maint-small","The estimate is not an automatic reopening time."));
   if(old)content.append(make("p","maint-small","We could not refresh the latest status. Please try again."));
-  const actions=make("div","maint-actions"),retry=button("Check availability","maint-primary");retry.onclick=()=>{retry.disabled=true;void refresh().finally(()=>retry.disabled=false)};
+  const actions=make("div","maint-actions"),retry=button("Check availability","maint-primary");const feedback=make("p","maint-check-result",old?"Unable to retrieve the latest status.":lastSuccess?"Last checked: "+longFormat.format(lastSuccess):"Waiting for status check.");feedback.setAttribute("role","status");
+  retry.onclick=async()=>{
+   if(loading){feedback.textContent="A status check is already in progress.";return;}
+   if(Date.now()-last<5000){feedback.textContent="Please wait a few seconds before checking again.";return;}
+   retry.disabled=true;retry.textContent="Checking…";feedback.textContent="Contacting the website status service…";
+   try{const ok=await refresh();feedback.textContent=ok?(current?.active?"Maintenance is still active.":"Website is available.")+" Checked "+longFormat.format(lastSuccess):"Unable to check right now. Please try again.";}
+   finally{retry.disabled=false;retry.textContent="Check website status";}
+  };
+  retry.textContent="Check website status";
   actions.append(retry,link("Staff Portal","admin.html","maint-link"));
   if(isMember)actions.append(link("Public website","./","maint-link"));
-  content.append(actions);card.append(top,art,content);return card;
+  content.append(actions,feedback);card.append(top,art,content);return card;
  }
  // Keep original sections in place for Homepage Builder, live data renderers and anchors.
  // A single notice inside each affected section replaces its visual content only.

@@ -84,7 +84,7 @@
   if(list.length===0){section.append(make("p","empty","No development milestones have been announced yet. Check back for future updates."));return}
   const active=["In development","Testing","Coming soon"];
   const stats=make("div","rm-stats");
-  for(const [label,count] of [["Planned",list.filter(r=>r.status==="Planned").length],["In progress",list.filter(r=>active.includes(r.status)).length],["Completed",list.filter(r=>r.status==="Completed").length]]){
+  for(const [label,count] of [["Planned",list.filter(r=>r.status==="Planned").length],["In progress",list.filter(r=>active.includes(r.status)).length],["Completed",list.filter(r=>r.status==="Completed").length],["On hold",list.filter(r=>r.status==="On hold").length]]){
    const stat=make("div","rm-stat");stat.append(make("strong","",String(count)),make("span","",label));stats.append(stat);
   }
   section.append(stats);
@@ -135,8 +135,6 @@
   const head=make("div","section-head"),intro=make("div");
   intro.append(make("div","eyebrow","PROJECT LONDON"));const title=make("h2","","Known issues");title.id="issues-heading";
   intro.append(title,make("p","","Current game issues, ongoing fixes and resolved problems."));head.append(intro);section.append(head);
-  const support=window.SILVER_CONFIG?.links?.support;
-  try{const url=new URL(support);if(url.protocol==="https:"){const a=make("a","button secondary small","Report an issue");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";head.append(a)}}catch{}
   const style=make("style");style.textContent=`
    .ss-issues .is-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
    .ss-issues .is-stat{padding:16px 18px;border:1px solid #363943;background:#17191f;border-radius:7px;min-width:0}
@@ -219,10 +217,6 @@
      const css=make("style");css.textContent="@media(min-width:761px){#navigation{flex-wrap:wrap;gap:8px 13px;justify-content:flex-end}#navigation a{white-space:nowrap}}";
      document.head.append(css);
     }
-    const support=document.querySelector("#support .support-options");
-    if(support&&!support.querySelector('a[href="members.html"]')){
-     const link=make("a","button secondary","Members Portal");link.href="members.html";support.prepend(link);
-    }
     const footer=document.querySelector("footer");
     if(footer&&!footer.querySelector('a[href="members.html"]')){
      const link=make("a","","Members Portal");link.href="members.html";footer.append(link);
@@ -231,7 +225,7 @@
    try{renderStatus(value,unavailable)}catch(e){console.warn("Server status indicator unavailable.")}
    try{renderRoadmap(roadmap,unavailable);if(location.hash==="#roadmap")document.getElementById("roadmap")?.scrollIntoView()}catch(e){console.warn("Roadmap unavailable.")}
    try{renderIssues(knownIssues,unavailable);if(location.hash==="#known-issues")document.getElementById("known-issues")?.scrollIntoView()}catch(e){console.warn("Known issues unavailable.")}
-   const s=document.createElement("script");s.src="app.js";document.body.append(s);
+   const s=document.createElement("script");s.src="app.js?v=2";document.body.append(s);
   }
  })();
 })();
