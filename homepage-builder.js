@@ -3,7 +3,7 @@
  const cfg=window.SILVER_BACKEND||{},base=String(cfg.url||"").replace(/\/$/,""),key=String(cfg.publishableKey||"");
  const builtins=[
  ["hb-about","About",false],["careers","Applications",true],["leadership","Leadership",true],
- ["rules","Rules",true],["updates","Updates",true],["roadmap","Roadmap",false],["known-issues","Known issues",false],["support","Support",true]];
+ ["rules","Rules",true],["updates","Updates",true],["roadmap","Roadmap",false],["known-issues","Known issues",false],["fleet-showcase","Fleets & Uniforms",true],["support","Support",true]];
  const types={text:"Text section",announcement:"Announcement banner",gallery:"Image gallery",faq:"Frequently asked questions",milestones:"Milestones",links:"Featured links"};
  const defaults=()=>builtins.map(([id,label,nav])=>({id,kind:"builtin",label,visible:true,nav,title:"",body:"",items:[]}));
  const labels=Object.fromEntries(builtins.map(([id,label])=>[id,label]));
@@ -16,7 +16,7 @@
  const newItem=kind=>({title:kind==="faq"?"New question":"New item",text:"",image:"",link:kind==="links"?"members.html":"",linkLabel:kind==="links"?"Open Members Portal":""});
  const newBlock=kind=>({id:"custom-"+crypto.randomUUID(),kind,label:types[kind].slice(0,40),visible:true,nav:false,title:types[kind],body:"",items:[]});
  function valid(layout){
-  if(!Array.isArray(layout)||layout.length<8||layout.length>28||new TextEncoder().encode(JSON.stringify(layout)).length>145000)return false;
+  if(!Array.isArray(layout)||layout.length<9||layout.length>29||new TextEncoder().encode(JSON.stringify(layout)).length>145000)return false;
   const ids=new Set();
   for(const b of layout){
    if(!b||typeof b!=="object"||!textOK(b.id,1,48)||ids.has(b.id)||!textOK(b.label,1,40)||typeof b.nav!=="boolean"||typeof b.visible!=="boolean"||!textOK(b.body,0,1200)||!Array.isArray(b.items)||b.items.length>12)return false;
@@ -213,11 +213,11 @@
     row.append(text,up,down);list.append(row);
    });
    const add=el("div","hb-add"),select=options(Object.entries(types),"text",()=>{}),addButton=btn("Add section",()=>{
-    if(layout.length>=28)return;
+    if(layout.length>=29)return;
     const b=newBlock(select.value);layout.push(b);selected=b.id;mark();render();
    });
-   select.setAttribute("aria-label","New section type");addButton.disabled=layout.length>=28;
-   add.append(select,addButton);list.append(add,el("p","hint",(layout.length-8)+" / 20 custom sections"));
+   select.setAttribute("aria-label","New section type");addButton.disabled=layout.length>=29;
+   add.append(select,addButton);list.append(add,el("p","hint",(layout.length-9)+" / 20 custom sections"));
   }
   function renderEdit(){
    edit.replaceChildren();
