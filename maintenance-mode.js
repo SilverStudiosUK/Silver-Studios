@@ -36,7 +36,7 @@
   if(!r.ok)throw Error(r.status===401||r.status===403?"Foundership access required.":data?.message||"Maintenance service unavailable.");
   return data;
  }
- let current=null,loading=false,last=0,stale=false,lastSuccess=0;
+ let current=null,loading=false,last=0,stale=false,lastSuccess=0,preview=false;
  const listeners=new Set();
  const blockedScope=scope=>!!(current?.active&&(current.scopes.includes(scope)||(memberScopes.includes(scope)&&current.scopes.includes("members"))));
  const blockedPage=page=>page in pages&&blockedScope(pages[page]);
@@ -86,7 +86,7 @@
    observer?.disconnect();
    try{
     const wanted=new Map();
-    if(current?.active&&!current.scopes.includes("homepage")){
+    if(!preview&&current?.active&&!current.scopes.includes("homepage")){
      for(const scope of current.scopes.filter(s=>s.startsWith("section:"))){
       const id=scope.slice(8),node=document.getElementById(id);
       if(node&&node.parentElement===main)wanted.set(node,scope);
@@ -116,13 +116,14 @@
   const banner=make("aside","maint-banner");banner.hidden=true;banner.setAttribute("role","status");
   const panel=make("div","maint-panel");panel.hidden=true;main.before(banner,panel);
   subscribe((state,old)=>{
-   const full=!!state?.active&&state.scopes.includes(isMember?"members":"homepage");
+   const full=!!state?.active&&state.scopes.includes(isMember?"members":"homepage")&&(!preview||isMember);
    document.body.classList.toggle(isMember?"maint-member-full":"maint-home-full",full);
    panel.hidden=!full;panel.replaceChildren();if(full)panel.append(maintenanceCard(state,isMember,old));
    const affectedScopes=state?.scopes.filter(s=>!isMember||memberScopes.includes(s)||s==="seasonal")||[];
-   const visible=state?.enabled&&!full&&affectedScopes.length>0;
+   const visible=preview&&!isMember||state?.enabled&&!full&&affectedScopes.length>0;
    banner.hidden=!visible;banner.replaceChildren();
-   if(visible){
+   if(preview&&!isMember){banner.append(make("strong","","Foundership preview — visitors still see the normal maintenance restrictions."),link("Return to Staff Portal","admin.html","maint-link"));}
+   else if(visible){
     const heading=make("strong","",state.active?"Website maintenance":"Scheduled maintenance");
     const affected=affectedScopes.map(s=>labelFor(s,state)).join(", ");
     banner.append(heading,make("p","",state.message),make("p","maint-small","Affected: "+affected));
@@ -134,7 +135,24 @@
     if(old)banner.append(make("p","maint-small","Last known status — unable to refresh."));
    }
   });
-  if(!isMember)installSectionNotices(main);
+  if(!isMember){
+   installSectionNotices(main);
+   let verifying=false;
+   async function verifyPreview(){
+    if(verifying)return;verifying=true;let next=false;
+    try{
+     if(sessionStorage.getItem("ss-v2-preview")==="yes"){
+      const token=sessionStorage.getItem("ss-v2-staff-tab");
+      if(token){const user=await window.SilverAPI.user(token);next=!!user?.id&&await window.SilverAPI.rank(token,user.id)==="Foundership";}
+     }
+    }catch{}
+    finally{verifying=false;}
+    if(preview!==next){preview=next;emit();}
+   }
+   void verifyPreview();
+   const previewTimer=setInterval(()=>{if(document.visibilityState==="visible")void verifyPreview()},30000);
+   window.addEventListener("pagehide",()=>{clearInterval(previewTimer);preview=false;emit()},{once:true});window.addEventListener("pageshow",()=>void verifyPreview());
+  }
   startPolling();
  }
  function startPolling(){

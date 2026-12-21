@@ -33,6 +33,14 @@ function renderCareers(filter="all"){
  });
 }
 renderCareers();
+(async()=>{
+ const status=document.querySelector("#v2-recruitment-status");if(!status)return;
+ try{const backend=window.SILVER_BACKEND;if(!window.SilverAPI?.configured)throw Error("Not configured");
+  const res=await fetch(backend.url.replace(/\/$/,"")+"/rest/v1/rpc/ss_v2_recruitment_summary",{method:"POST",headers:{apikey:backend.publishableKey,"Content-Type":"application/json"},body:"{}",signal:AbortSignal.timeout(6000),cache:"no-store"});
+  if(!res.ok)throw Error("Unavailable");const d=await res.json();if(!Number.isSafeInteger(d.open)||d.open<0)throw Error("Invalid status");
+  status.textContent=d.open?d.open+" open "+(d.open===1?"application":"applications"):"No applications open at the moment";
+ }catch{status.textContent="Check current availability in the Members Portal."}
+})();
 document.querySelectorAll(".filter").forEach(b=>b.onclick=()=>{
  document.querySelectorAll(".filter").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",String(x===b))}); renderCareers(b.dataset.filter)
 });
@@ -59,9 +67,15 @@ if(ruleSearch)ruleSearch.addEventListener("input",()=>{
  document.querySelectorAll("#rules-list .rule").forEach(rule=>{const match=rule.textContent.toLowerCase().includes(q);rule.hidden=!match;if(match)count++;});
  document.querySelector("#rule-results").textContent=q?count+" matching "+(count===1?"rule":"rules"):"";
 });
-cfg.updates.forEach(u=>{
- const c=el("article","update-card");c.append(el("span","update-tag",u.tag),el("h3","",u.title),el("p","",u.description));if(u.date)c.append(el("time","",u.date));if(safeUrl(u.url)){const a=el("a","career-action","Read update");bindLink(a,u.url,u.title);c.append(a)}document.querySelector("#updates-grid").append(c)
+[...cfg.updates].sort((a,b)=>Number(b.tag.toLowerCase()==="pinned")-Number(a.tag.toLowerCase()==="pinned")).forEach(u=>{
+ const c=el("article","update-card");c.dataset.category=u.tag;c.append(el("span","update-tag",u.tag),el("h3","",u.title),el("p","",u.description));if(u.date)c.append(el("time","",u.date));if(safeUrl(u.url)){const a=el("a","career-action","Read update");bindLink(a,u.url,u.title);c.append(a)}document.querySelector("#updates-grid").append(c)
 });
+const newsCategory=document.querySelector("#news-category"),newsSearch=document.querySelector("#news-search");
+if(newsCategory&&newsSearch){
+ for(const tag of new Set(cfg.updates.map(u=>u.tag))){if(tag){const option=el("option","",tag);option.value=tag;newsCategory.append(option);}}
+ const applyNews=()=>{let count=0;for(const card of document.querySelectorAll("#updates-grid .update-card")){const match=(!newsCategory.value||card.dataset.category===newsCategory.value)&&card.textContent.toLowerCase().includes(newsSearch.value.trim().toLowerCase());card.hidden=!match;if(match)count++;}document.querySelector("#news-empty").hidden=count>0;};
+ newsCategory.onchange=applyNews;newsSearch.oninput=applyNews;applyNews();
+}
 const toggle=document.querySelector(".menu-toggle"),nav=document.querySelector("#navigation");
 function setMenu(open){toggle.setAttribute("aria-expanded",String(open));nav.classList.toggle("open",open)}
 toggle.onclick=()=>setMenu(toggle.getAttribute("aria-expanded")!=="true");

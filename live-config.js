@@ -133,8 +133,8 @@
   const main=document.querySelector("main");if(!main||document.getElementById("known-issues"))return;
   const section=make("section","section ss-issues");section.id="known-issues";section.setAttribute("aria-labelledby","issues-heading");
   const head=make("div","section-head"),intro=make("div");
-  intro.append(make("div","eyebrow","PROJECT LONDON"));const title=make("h2","","Known issues");title.id="issues-heading";
-  intro.append(title,make("p","","Current game issues, ongoing fixes and resolved problems."));head.append(intro);section.append(head);
+  intro.append(make("div","eyebrow","PROJECT LONDON"));const title=make("h2","","Live bug tracker");title.id="issues-heading";
+  intro.append(title,make("p","","Recent anonymous reports and published development notices."));head.append(intro);section.append(head);
   const style=make("style");style.textContent=`
    .ss-issues .is-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
    .ss-issues .is-stat{padding:16px 18px;border:1px solid #363943;background:#17191f;border-radius:7px;min-width:0}
@@ -159,9 +159,36 @@
   `;document.head.append(style);
   const roadmap=document.getElementById("roadmap")||document.querySelector("#roadmap"),updates=document.querySelector("#updates");
   const preceding=roadmap||updates;
-  if(preceding){preceding.after(section);const link=make("a","button secondary small","Known issues");link.href="#known-issues";(preceding.querySelector(".section-head")||preceding).append(link)}
+  if(preceding){preceding.after(section);const link=make("a","button secondary small","Live bug tracker");link.href="#known-issues";(preceding.querySelector(".section-head")||preceding).append(link)}
   else main.append(section);
-  if(unavailable){section.append(make("p","empty","The latest known issues could not be retrieved. Please check back shortly."));return}
+  const queue=make("div","v2-public-bug-queue");section.append(queue);queue.append(make("p","empty","Loading the live bug tracker…"));
+  let loadingQueue=false;
+  async function refreshQueue(){
+   if(loadingQueue||document.visibilityState==="hidden"||section.hidden||main.getClientRects().length===0||section.classList.contains("maint-section-paused"))return;
+   loadingQueue=true;
+   try{
+    const backend=window.SILVER_BACKEND;
+    if(!window.SilverAPI?.configured)throw Error("Not configured");
+    const response=await fetch(backend.url.replace(/\/$/,"")+"/rest/v1/rpc/ss_v2_public_bug_queue",{method:"POST",headers:{apikey:backend.publishableKey,"Content-Type":"application/json"},body:"{}",cache:"no-store",signal:AbortSignal.timeout(7000)});
+    if(!response.ok)throw Error("Unavailable");
+    const data=await response.json();
+    if(!data||!data.counts||!Array.isArray(data.recent))throw Error("Invalid data");
+    const stats=make("div","is-stats");
+    const count=k=>Number.isSafeInteger(data.counts[k])&&data.counts[k]>=0?data.counts[k]:0;
+    for(const [label,n] of [["Awaiting review",count("Submitted")],["Being reviewed",count("Investigating")+count("Confirmed")+count("Fix in progress")],["Resolved",count("Resolved")]]){const stat=make("div","is-stat");stat.append(make("strong","",String(n)),make("span","",label));stats.append(stat);}
+    const rows=make("div","v2-bug-rows");
+    for(const r of data.recent.slice(0,30)){
+     if(!["Vehicles","Map / environment","UI / menus","Game mechanics","Performance","Other"].includes(r.category)||!["Submitted","Investigating","Confirmed","Fix in progress","Resolved","Duplicate","Closed"].includes(r.status))continue;
+     const row=make("div","v2-bug-row");row.append(make("strong","",r.category),make("span","is-chip",r.status==="Submitted"?"Received":r.status),make("span","is-date",roadmapDate(r.day)||""));rows.append(row);
+    }
+    if(!rows.children.length)rows.append(make("p","empty","No bug reports yet."));
+    queue.replaceChildren(stats,make("h3","","Latest reports"),rows,make("p","is-date","Last checked: "+new Date().toLocaleTimeString("en-GB")+" · Reporter details and descriptions are private."));
+   }catch{queue.replaceChildren(make("p","empty","Live report data is temporarily unavailable."));}
+   finally{loadingQueue=false;}
+  }
+  void refreshQueue();const queueTimer=setInterval(refreshQueue,45000);window.addEventListener("pagehide",()=>clearInterval(queueTimer),{once:true});
+  section.append(make("h3","","Published issue notices"));
+  if(unavailable){section.append(make("p","empty","Published issue notices are temporarily unavailable."));return}
   const list=Array.isArray(value)?value.filter(issueValid).slice(0,60):[];
   if(!list.length){section.append(make("p","empty","No known issues have been published yet."));return}
   const stats=make("div","is-stats");
@@ -225,7 +252,7 @@
    try{renderStatus(value,unavailable)}catch(e){console.warn("Server status indicator unavailable.")}
    try{renderRoadmap(roadmap,unavailable);if(location.hash==="#roadmap")document.getElementById("roadmap")?.scrollIntoView()}catch(e){console.warn("Roadmap unavailable.")}
    try{renderIssues(knownIssues,unavailable);if(location.hash==="#known-issues")document.getElementById("known-issues")?.scrollIntoView()}catch(e){console.warn("Known issues unavailable.")}
-   const s=document.createElement("script");s.src="app.js?v=2";document.body.append(s);
+   const s=document.createElement("script");s.src="app.js?v=3";document.body.append(s);
   }
  })();
 })();

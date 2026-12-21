@@ -45,10 +45,13 @@
   let kind="all",dep="all",query="";
   const tools=el("div","fs-filters"),search=input("",120,v=>{query=v.toLowerCase().trim();paint()});search.placeholder="Search vehicles or uniforms";search.setAttribute("aria-label","Search vehicles or uniforms");
   const depts=select([["all","All departments"],...layout.departments.filter(d=>layout.items.some(i=>i.department===d.id)).map(d=>[d.id,d.name])],dep,v=>{dep=v;paint()});depts.setAttribute("aria-label","Department");
-  const type=select([["all","All items"],["vehicle","Vehicles"],["uniform","Uniforms"]],kind,v=>{kind=v;paint()});type.setAttribute("aria-label","Item type");
+  const type=el("div","v2-fleet-tabs");type.setAttribute("role","group");type.setAttribute("aria-label","Item type");
+  for(const [value,name] of [["all","All items"],["vehicle","Vehicles"],["uniform","Uniforms"]]){
+   const b=btn(name,()=>{kind=value;paint()});b.dataset.kind=value;type.append(b);
+  }
   const results=el("div","fs-results");tools.append(search,depts,type);root.replaceChildren(tools,results);
   function paint(){
-   results.replaceChildren();let count=0;
+   results.replaceChildren();for(const b of type.children)b.setAttribute("aria-pressed",String(b.dataset.kind===kind));let count=0;
    for(const d of layout.departments){
     if(dep!=="all"&&dep!==d.id)continue;
     const rows=layout.items.filter(i=>i.department===d.id&&(kind==="all"||kind===i.kind)&&(!query||(i.name+" "+i.description+" "+d.name).toLowerCase().includes(query)));

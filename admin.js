@@ -13,8 +13,9 @@ const sections={
  rules:{label:"Community rules",fields:[["title","Rule title"],["detail","Rule details","textarea"]],defaults:{title:"New rule",detail:""}},
  updates:{label:"Announcements & updates",fields:[["tag","Category"],["title","Title"],["description","Message","textarea"],["date","Publication date"],["url","Optional link"]],defaults:{tag:"Announcements",title:"New update",description:"",date:"",url:""}},
  roadmap:{label:"Development roadmap",fields:[["title","Feature name"],["description","Public description","textarea"],["status","Development status","roadmap-select"],["progress","Progress (0–100%)","number"],["date","Estimated release date (optional)","date"]],defaults:{title:"New feature",description:"",status:"Planned",progress:0,date:""}},
- knownIssues:{label:"Known issues",fields:[["title","Issue title"],["description","Public issue description","textarea"],["status","Status","issue-select"],["severity","Impact","impact-select"],["workaround","Safe temporary workaround (optional)","textarea"],["date","Last updated (optional)","date"]],defaults:{title:"New issue",description:"",status:"Investigating",severity:"Medium",workaround:"",date:""}}
+ knownIssues:{label:"Published issue notices",fields:[["title","Issue title"],["description","Public issue description","textarea"],["status","Status","issue-select"],["severity","Impact","impact-select"],["workaround","Safe temporary workaround (optional)","textarea"],["date","Last updated (optional)","date"]],defaults:{title:"New issue",description:"",status:"Investigating",severity:"Medium",workaround:"",date:""}}
 };
+const STAFF_SESSION_KEY="ss-v2-staff-tab";
 let session=null,revision=0,draft=null,current="careers",dirty=false,busy=false,rank=null;
 const roleSections={Management:["serverStatus","careers","updates","roadmap","knownIssues"],Ownership:Object.keys(sections),Foundership:Object.keys(sections)};
 const specialTabs={fleetShowcase:"Fleets & uniforms",staffHubManage:"Staff Hub management",staffHubSettings:"Staff Hub role settings",homepageBuilder:"Homepage builder",seasonal:"Seasonal themes",maintenance:"Maintenance mode",suggestions:"Website suggestions",robloxGroups:"Roblox groups",applicationForms:"Application builder",applicationReview:"Application reviews",tracking:"Legacy application records",bugs:"Bug reports",activity:"Activity log",staff:"Staff permissions"};
@@ -142,12 +143,17 @@ function validateIssues(){
  if(!Array.isArray(draft.knownIssues)||draft.knownIssues.length>60||draft.knownIssues.some(item=>!item||typeof item.title!=="string"||!item.title.trim()||item.title.length>120||typeof item.description!=="string"||!item.description.trim()||item.description.length>800||!ISSUE_STATES.includes(item.status)||!ISSUE_IMPACTS.includes(item.severity)||typeof item.workaround!=="string"||item.workaround.length>800||!validRoadmapDate(item.date)))throw Error("Each known issue needs a title, description, valid status and impact, optional workaround and valid date or blank date. Maximum 60 issues.");
 }
 function validate(){validateRoadmap();validateIssues();if(!SERVER_STATES.includes(draft.serverStatus?.state)||typeof draft.serverStatus?.message!=="string"||draft.serverStatus.message.length>300)throw Error("Choose a valid server status and keep the status message within 300 characters.");if(!window.SilverContentValid(draft))throw Error("Content structure invalid.");for(const v of Object.values(draft.links))if(!safeLink(v))throw Error("Website links must be blank or valid HTTPS URLs.");for(const k of ["careers","updates"])for(const item of draft[k])if(!safeLink(item.url))throw Error("All application and update links must be blank or valid HTTPS URLs.");if(draft.careers.some(c=>!c.name.trim()||!STATUS.includes(c.status)||c.status==="Open"&&!c.url))throw Error("Every open application needs a name and a valid form link.");if(draft.leadership.some(l=>!l.role.trim()||!l.name.trim())||draft.rules.some(r=>!r.title.trim()||!r.detail.trim())||draft.updates.some(u=>!u.title.trim()||!u.description.trim()))throw Error("Fill in all leadership names, rules and announcement titles and messages.");}
-async function load(){rank=await api.rank(session.access_token,session.user.id);q("#staff-rank").textContent=rank+" access";const row=await api.get();revision=row.revision;const data=row.content===null?window.SILVER_CONFIG:row.content;if(!window.SilverContentValid(data))throw Error("Current website config could not be loaded safely.");draft=copy(data);if(!Object.hasOwn(draft,"knownIssues"))draft.knownIssues=[];if(!Array.isArray(draft.knownIssues))throw Error("Known issues content could not be loaded safely.");if(!Object.hasOwn(draft,"roadmap"))draft.roadmap=[];if(!Array.isArray(draft.roadmap))throw Error("Roadmap content could not be loaded safely.");if(!SERVER_STATES.includes(draft.serverStatus?.state)||typeof draft.serverStatus?.message!=="string")draft.serverStatus={state:"Not announced",message:""};dirty=false;q("#revision").textContent="Published revision "+revision+(row.content===null?" • initial content from config.js":"");render()}
-function leave(){session=null;draft=null;rank=null;dirty=false;q("#dashboard").hidden=true;q("#login").hidden=false;q("#login-form").reset();q("#editor").replaceChildren();q("#tabs").replaceChildren()}
-q("#login-form").addEventListener("submit",async e=>{e.preventDefault();q("#login-button").disabled=true;q("#login-message").textContent="Signing in…";try{const s=await api.signIn(q("#email").value,q("#password").value);q("#password").value="";if(!s.access_token||!s.user?.id||!await api.authorized(s.access_token,s.user.id))throw Error("This account is not authorised to manage Silver Studios.");session=s;await load();q("#login").hidden=true;q("#dashboard").hidden=false;message("Ready to edit.");}catch(err){leave();q("#login-message").textContent=err.message}finally{q("#login-button").disabled=!api.configured}});
+async function load(){rank=await api.rank(session.access_token,session.user.id);q("#staff-rank").textContent=rank+" access";q("#founder-preview").hidden=rank!=="Foundership";const row=await api.get();revision=row.revision;const data=row.content===null?window.SILVER_CONFIG:row.content;if(!window.SilverContentValid(data))throw Error("Current website config could not be loaded safely.");draft=copy(data);if(!Object.hasOwn(draft,"knownIssues"))draft.knownIssues=[];if(!Array.isArray(draft.knownIssues))throw Error("Known issues content could not be loaded safely.");if(!Object.hasOwn(draft,"roadmap"))draft.roadmap=[];if(!Array.isArray(draft.roadmap))throw Error("Roadmap content could not be loaded safely.");if(!SERVER_STATES.includes(draft.serverStatus?.state)||typeof draft.serverStatus?.message!=="string")draft.serverStatus={state:"Not announced",message:""};dirty=false;q("#revision").textContent="Published revision "+revision+(row.content===null?" • initial content from config.js":"");render()}
+function leave(){try{sessionStorage.removeItem(STAFF_SESSION_KEY)}catch{}session=null;draft=null;rank=null;dirty=false;q("#dashboard").hidden=true;q("#login").hidden=false;q("#login-form").reset();q("#editor").replaceChildren();q("#tabs").replaceChildren()}
+q("#login-form").addEventListener("submit",async e=>{e.preventDefault();q("#login-button").disabled=true;q("#login-message").textContent="Signing in…";try{const s=await api.signIn(q("#email").value,q("#password").value);q("#password").value="";if(!s.access_token||!s.user?.id||!await api.authorized(s.access_token,s.user.id))throw Error("This account is not authorised to manage Silver Studios.");session=s;await load();if(q("#remember-staff").checked)try{sessionStorage.setItem(STAFF_SESSION_KEY,s.access_token)}catch{}q("#login").hidden=true;q("#dashboard").hidden=false;message("Ready to edit.");}catch(err){leave();q("#login-message").textContent=err.message}finally{q("#login-button").disabled=!api.configured}});
 q("#publish").onclick=async()=>{if(busy||!session||!canPublish())return;setBusy(true);try{validate();const data=copy(draft);const r=await api.publish(session.access_token,revision,data);revision=r.revision;dirty=false;q("#revision").textContent="Published revision "+revision;message("Saved and published. Visitors see the new content when they reload.",true)}catch(e){message(e.message)}finally{setBusy(false)}};
 q("#reload").onclick=async()=>{if(dirty&&!confirm("Discard unpublished edits and reload the current version?"))return;setBusy(true);try{await load();message("Current content loaded.",true)}catch(e){message(e.message)}finally{setBusy(false)}};
 q("#signout").onclick=async()=>{if(dirty&&!confirm("Discard unpublished edits and sign out?"))return;setBusy(true);try{if(session)await api.signOut(session.access_token)}catch{}finally{leave();setBusy(false);q("#login-message").textContent="Signed out."}};
+q("#founder-preview").onclick=()=>{
+ if(!session||rank!=="Foundership"||busy)return;
+ if(dirty&&!confirm("Leave this editor and discard unsaved changes?"))return;
+ try{sessionStorage.setItem(STAFF_SESSION_KEY,session.access_token);sessionStorage.setItem("ss-v2-preview","yes");dirty=false;location.assign("./");}catch{message("Browser storage is not available. Preview could not start.")}
+};
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 if(!api.configured){q("#login-message").textContent="Admin panel not connected yet. Follow the installation instructions.";q("#login-button").disabled=true}
 
@@ -212,7 +218,17 @@ q("#new-password-form").onsubmit=async e=>{
 (async function handleRecoveryRedirect(){
  const fragment=new URLSearchParams(location.hash.slice(1));
  const token=fragment.get("access_token"),type=fragment.get("type");
- if(!token&&!fragment.has("error")&&!fragment.has("error_code")&&!fragment.has("refresh_token"))return;
+ if(!token&&!fragment.has("error")&&!fragment.has("error_code")&&!fragment.has("refresh_token")){
+  try{
+   const saved=sessionStorage.getItem(STAFF_SESSION_KEY);sessionStorage.removeItem("ss-v2-preview");
+   if(!saved||!api.configured)return;
+   q("#login-button").disabled=true;q("#login-message").textContent="Checking saved staff session…";
+   const user=await api.user(saved);if(!user?.id||!await api.authorized(saved,user.id))throw Error("Access expired");
+   session={access_token:saved,user};await load();q("#login").hidden=true;q("#dashboard").hidden=false;message("Staff session restored.",true);
+  }catch{leave();q("#login-message").textContent="Saved session expired. Sign in again."}
+  finally{q("#login-button").disabled=!api.configured;}
+  return;
+ }
  // Do not leave bearer credentials in browser history or pass them to another page.
  history.replaceState(null,"",location.pathname);
  if(!api.configured||type!=="recovery"||!token){q("#login-message").textContent="This password reset link is invalid or expired. Request a new one.";return}
@@ -284,40 +300,46 @@ function renderTracking(view){
 // Private bug queue. Separate from the public Known Issues editor.
 function renderBugReports(view){
  const bugs=window.SilverBugs,token=session.access_token;
- view.append(make("h2","","Bug reports"),make("p","hint","Private member submissions. Management+ can review and update status. Updates are visible only to the reporting member and approved staff. Never copy personal information or exploit details into public Known Issues."));
+ view.append(make("h2","","Bug reports"),make("p","hint","Private member submissions. Management+ can review and update status. Only anonymous category, date and status appear in the public tracker. Linked account identifiers below are current, not historical. Do not share reporter details."));
  const tools=make("div","card fields"),wrap=make("div"),lab=make("label","","Filter by status"),filter=make("select"),reload=make("button","","Reload reports");
  lab.htmlFor="staff-bug-filter";filter.id="staff-bug-filter";for(const state of ["All","Active",...bugs.statuses]){const opt=make("option","",state);opt.value=state;filter.append(opt)}filter.value="Active";wrap.append(lab,filter);reload.type="button";tools.append(wrap,reload);view.append(tools);
  const list=make("div","staff-list"),more=make("button","","Load older reports");more.hidden=true;more.type="button";view.append(list,more);
- let offset=0,seq=0;
+ let offset=0,seq=0,reviewEdited=false;
  const active=()=>list.isConnected&&current==="bugs"&&session?.access_token===token;
  async function load(reset=true){
-  if(!active())return;const id=++seq;if(reset){offset=0;list.replaceChildren();more.hidden=true}setBusy(true);message("Loading bug reports…");
+  if(!active())return;const id=++seq;if(reset){offset=0;reviewEdited=false;list.replaceChildren();more.hidden=true}setBusy(true);message("Loading bug reports…");
   try{
    const rows=await bugs.list(token,{status:filter.value,offset});if(!active()||id!==seq)return;
-   for(const row of rows)list.append(card(row));
+   let identities=new Map();
+   try{const linked=await bugs.reporters(token,rows.map(r=>r.id));if(Array.isArray(linked))identities=new Map(linked.map(r=>[r.report_id,r]));}catch{}
+   if(!active()||id!==seq)return;
+   for(const row of rows)list.append(card(row,identities.get(row.id)));
    if(reset&&!rows.length)list.append(make("p","","No bug reports match this filter."));
    offset+=rows.length;more.hidden=rows.length<25;message("Bug reports loaded.",true);
   }catch(e){if(active())message(e.message)}finally{setBusy(false)}
  }
- function card(row){
+ function card(row,identity){
   const box=make("article","card activity-item"),head=make("div","item-head"),title=make("div");
   title.append(make("span","rank-pill",row.category+" · "+row.impact),make("h2","",row.title));head.append(title,make("span","rank-pill",row.status));box.append(head);
   box.append(make("p","hint","Submitted "+formatDate(row.created_at)+" · Updated "+formatDate(row.updated_at)),make("p","uid","Reference: "+row.id),make("p","uid","Member portal ID: "+row.member_id));
+  box.append(make("p","hint","Discord account ID: "+(identity?.discord_id||"Unavailable / not linked")),make("p","hint","Verified linked Roblox username: "+(identity?.roblox_username||"Unavailable / not linked")));
   const detail=make("details"),summary=make("summary","","Report details"),desc=make("p","",row.description);desc.style.whiteSpace="pre-wrap";detail.append(summary,desc);
   if(row.steps){const steps=make("p","",row.steps);steps.style.whiteSpace="pre-wrap";detail.append(make("strong","","Normal gameplay steps"),steps)}box.append(detail);
   const form=make("form","fields"),sWrap=make("div","wide"),sLabel=make("label","","Status"),status=make("select"),mWrap=make("div","wide"),mLabel=make("label","","Update visible to member (optional)"),note=make("textarea"),save=make("button","primary","Save bug update");
   sLabel.htmlFor="bug-state-"+row.id;status.id=sLabel.htmlFor;for(const val of bugs.statuses){const opt=make("option","",val);opt.value=val;status.append(opt)}status.value=row.status;sWrap.append(sLabel,status);
   mLabel.htmlFor="bug-note-"+row.id;note.id=mLabel.htmlFor;note.maxLength=500;note.value=row.staff_message||"";mWrap.append(mLabel,note);save.type="submit";form.append(sWrap,mWrap,save);box.append(form);
+  form.oninput=()=>{reviewEdited=true};
   form.onsubmit=async e=>{
    e.preventDefault();if(busy||!active())return;if(!confirm("Save this status and member-visible update?"))return;
    setBusy(true);message("Saving bug update…");
    try{
     const updated=await bugs.review(token,row,status.value,note.value);if(!active())return;
-    box.replaceWith(card(updated));message("Bug report updated. The member can refresh to see it.",true);
+    box.replaceWith(card(updated,identity));message("Bug report updated. The member can refresh to see it.",true);
    }catch(err){message(err.message+" Your unsaved update is still here.")}finally{setBusy(false)}
   };return box;
  }
- filter.onchange=()=>{if(!busy)load(true)};reload.onclick=()=>{if(!busy)load(true)};more.onclick=()=>{if(!busy)load(false)};
+ filter.onchange=()=>{if(!busy&&(!reviewEdited||confirm("Discard unsaved bug updates?")))load(true)};reload.onclick=()=>{if(!busy&&(!reviewEdited||confirm("Discard unsaved bug updates?")))load(true)};more.onclick=()=>{if(!busy)load(false)};
+ const queueTimer=setInterval(()=>{if(!active()){clearInterval(queueTimer);return;}if(!busy&&!reviewEdited&&offset<=25&&!document.hidden&&!list.contains(document.activeElement))void load(true)},45000);
  load(true);
 }
 

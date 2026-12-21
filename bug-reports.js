@@ -40,5 +40,6 @@
   if(!Array.isArray(result)||result.length!==1)throw Error("Not saved. Access may have changed or the report was updated. Reload and try again.");
   return result[0];
  }
- window.SilverBugs={categories,impacts,statuses,terminal,list,create,review};
+ async function reporters(token,ids){if(!Array.isArray(ids)||ids.length>25||ids.some(id=>!uuid(id)))throw Error("Invalid report selection");return req("/rest/v1/rpc/ss_v2_bug_reporters",token,"POST",{p_ids:ids});}
+ window.SilverBugs={categories,impacts,statuses,terminal,list,create,review,reporters};
 })();
