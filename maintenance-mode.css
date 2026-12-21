@@ -35,3 +35,22 @@ html:is([data-ss-background=false],[data-ss-contrast=true]) .maint-art{display:n
 .maint-feedback{min-height:1.2em}
 .maint-saved{font-weight:700}
 @media(max-width:600px){.maint-pair{grid-template-columns:1fr}.maint-brand{padding:14px}.maint-content .maint-date{display:grid}}
+
+/* V2: placeholders preserve the section IDs and layout-builder order. */
+.maint-section-paused:not([hidden]){display:block!important}
+.maint-section-paused>:not(.maint-section-notice){display:none!important}
+.maint-section-notice{display:block;padding:24px;border:1px solid #b6845a;border-left:4px solid #e5a35f;border-radius:9px;background:var(--season-panel,var(--ss-surface,#242028));color:var(--ss-text,#f5f1eb);overflow-wrap:anywhere}
+.maint-section-notice h2{font-size:clamp(1.2rem,3.2vw,1.8rem);margin:14px 0 8px}
+.maint-section-notice p{margin:6px 0}
+.maint-section-notice .maint-description{max-width:80ch}
+.maint-details{padding-top:8px}
+.maint-details summary{cursor:pointer;font-weight:650}
+.maint-notice-detail{border-top:1px solid #7775;padding:8px 0}
+.maint-group-heading{font-size:1rem;border-top:1px solid #8885;padding-top:12px;margin:10px 0 0}
+.maint-area{display:grid;gap:7px;padding:4px 0;min-width:0}
+.maint-custom-message{margin-left:30px!important}
+.maint-custom-message[hidden]{display:none!important}
+.maint-custom-message textarea{min-height:65px}
+.maint-history{margin-top:15px}
+.maint-history-row{padding:10px 0;border-top:1px solid #8885;overflow-wrap:anywhere}
+.maint-history-row p{margin:3px 0}

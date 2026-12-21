@@ -56,7 +56,7 @@
   for(const [link,href] of originalIcons){if(href===null)link.removeAttribute("href");else link.setAttribute("href",href)}
   fx?.remove();fx=null;appliedKey="";
  }
- function isMaintenance(){return document.body.classList.contains("maint-home-full")||document.body.classList.contains("maint-member-full")}
+ function isMaintenance(){return document.body.classList.contains("maint-home-full")||document.body.classList.contains("maint-member-full")||document.body.classList.contains("maint-seasonal-paused")}
  function apply(){
   if(!bar)return;
   const t=state?.theme,eligible=t&&validTheme(t)&&t.pages.includes(scene)&&!isMaintenance()&&(!state.expires||performance.now()<state.expires);

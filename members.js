@@ -98,7 +98,7 @@
  }
  function go(next,focus=true){
   if(!Object.hasOwn(pageInfo,next)||!session)return;
-  if(paused(next)){notice("This service is temporarily paused for maintenance.");return;}
+  if(paused(next)){notice(maintenance?.messageForPage?.(next)||"This service is temporarily paused for maintenance.");return;}
   if(page==="membersOnline"&&next!=="membersOnline")presence?.unmount();
   page=next;filter="All";q("#page-title").textContent=pageInfo[page][0];q("#page-subtitle").textContent=pageInfo[page][1];
   q("#overview-panel").hidden=page!=="overview";q("#requests-panel").hidden=!requestsPage();q("#updates-panel").hidden=page!=="updates";q("#account-panel").hidden=page!=="account";q("#ranks-panel").hidden=page!=="ranks";q("#suggestions-panel").hidden=page!=="suggestions";q("#bugs-panel").hidden=page!=="bugs";q("#apply-panel").hidden=page!=="apply";
@@ -213,11 +213,11 @@
   for(const b of document.querySelectorAll(".mp-nav button,[data-go]")){
    const key=b.dataset.page||b.dataset.go;const blocked=paused(key);
    // These are navigation buttons; do not change submission form controls.
-   b.disabled=blocked;if(blocked)b.title="Temporarily paused for maintenance";else if(b.title==="Temporarily paused for maintenance")b.removeAttribute("title");
+   b.disabled=blocked;if(blocked){b.dataset.maintPaused="true";b.title=maintenance?.messageForPage?.(key)||"Temporarily paused for maintenance"}else if(b.dataset.maintPaused){delete b.dataset.maintPaused;b.removeAttribute("title")}
   }
   if(session&&paused("membersOnline")&&presence){void presence.close();presence=null;q("#presence-panel").replaceChildren();q("#presence-sidebar-status").textContent="Visibility: Private";}
   if(session&&!paused("membersOnline")&&!presence)createPresence();
-  if(session&&paused(page)){go("overview",false);notice("That service is temporarily paused for maintenance.");}
+  if(session&&paused(page)){const detail=maintenance?.messageForPage?.(page);go("overview",false);notice(detail||"That service is temporarily paused for maintenance.");}
  }
  maintenance?.subscribe(syncMaintenance);
  q("#member-reload").onclick=()=>page==="membersOnline"?presence?.refresh():page==="suggestions"?refreshSuggestions?.():page==="ranks"?refreshRanks?.():Promise.all([...(page!=="bugs"?[load(true),loadApplications(true)]:[]),...(page==="apply"?[loadForms(true)]:[]),...(page==="bugs"||page==="overview"?[loadBugs(true)]:[])]);q("#more-requests").onclick=()=>Promise.all([...(hasMore?[load(false)]:[]),...(appMore?[loadApplications(false)]:[])]);
