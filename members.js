@@ -15,7 +15,7 @@
  let bugRows=[],bugOffset=0,bugMore=false,bugLoaded=false,bugBusy=false,bugStale=false;
  let appRows=[],appOffset=0,appMore=false,appLoaded=false,appBusy=false,appStale=false,forms=[],formsOffset=0,formsMore=false,formsBusy=false,formSaving=false;
  const allRows=()=>[...rows.filter(r=>r.kind==="Application"),...appRows.map(r=>({...r,kind:"Application",title:r.form_snapshot.title,message:r.staff_message,centre:r}))];
- const date=v=>{const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}):"Unknown date"};
+ const date=v=>{const d=new Date(v);return Number.isFinite(d.getTime())?(window.SilverPersonalisation?.formatDate(d)||d.toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})):"Unknown date"};
  const notice=t=>q("#member-status").textContent=t;
  const pageInfo={
   overview:["Welcome to your dashboard","Keep track of your requests and the latest staff updates."],
@@ -250,13 +250,13 @@
   try{
    const auth=await tracking.exchange(code);if(!auth?.access_token)throw Error("No session");const user=await api.user(auth.access_token);
    if(!tracking.uuid(user?.id)||!user.app_metadata?.providers?.includes("discord")&&user.app_metadata?.provider!=="discord")throw Error("Discord required");
-   session={access_token:auth.access_token,user};
+   session={access_token:auth.access_token,user};window.SilverPersonalisation?.applyProfile(user);
    const hubEpoch=epoch;const hubToken=session.access_token;
-   staffHub=window.SilverStaffHub?.connect(hubToken,()=>hubEpoch===epoch&&session?.access_token===hubToken,(ok,msg)=>{q("#staff-hub-nav").hidden=!ok;q("#staff-hub-check-status").textContent=msg;});
+   staffHub=window.SilverStaffHub?.connect(hubToken,()=>hubEpoch===epoch&&session?.access_token===hubToken,(ok,msg)=>{q("#staff-hub-nav").hidden=!ok;q("#staff-hub-check-status").textContent=msg;window.SilverPersonalisation?.setStaff(ok);});
    if(staffHub)void staffHub.verify();else q("#staff-hub-check-status").textContent="Staff Hub is unavailable.";
    if(!paused("membersOnline"))createPresence();
    q("#portal-id").textContent=user.id;q("#member-login").hidden=true;q("#member-dashboard").hidden=false;
-   expiryTimer=setTimeout(()=>leave("Session expired. Sign in again."),Math.max(1000,(Number(auth.expires_in)||3600)*1000-10000));go("overview",false);await Promise.all([load(true),loadBugs(true),loadApplications(true)]);
+   expiryTimer=setTimeout(()=>leave("Session expired. Sign in again."),Math.max(1000,(Number(auth.expires_in)||3600)*1000-10000));const landing=window.SilverPersonalisation?.portalPrefs().landing||"overview";go(paused(landing)?"overview":landing,false);await Promise.all([load(true),loadBugs(true),loadApplications(true)]);
   }catch{leave("Discord sign-in could not be verified. Try signing in again.")}
  })();
 })();

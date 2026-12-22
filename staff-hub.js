@@ -15,7 +15,7 @@
  const input=(v="",max=120,type="text")=>{const i=el("input");i.type=type;i.value=v??"";i.maxLength=max;return i};
  const area=(v="",max=3000)=>{const i=el("textarea");i.value=v??"";i.maxLength=max;i.rows=4;return i};
  const select=(list,v)=>{const s=el("select");for(const [value,label] of list){const o=el("option","",label);o.value=value;s.append(o)}if(v!==undefined)s.value=v;return s};
- const format=t=>new Date(t).toLocaleString("en-GB",{timeZone:"Europe/London",dateStyle:"medium",timeStyle:"short"});
+ const format=t=>window.SilverPersonalisation?.formatDate(t,"Europe/London")||new Date(t).toLocaleString("en-GB",{timeZone:"Europe/London",dateStyle:"medium",timeStyle:"short"});
  const heading=(title,detail)=>{const x=el("div","sh-heading");x.append(el("h2","",title));if(detail)x.append(note(detail));return x};
  function backend(){
   let u;try{u=new URL(base)}catch{throw Error("Staff Hub backend is not configured.")}
@@ -32,6 +32,7 @@
  const member=(token,action,payload={})=>call("/functions/v1/staff-hub",token,{action,payload});
  function connect(token,alive,report){
   let mounted=null,version=0,active="overview",data=null,inFlight=false,timer=null,rank="",closed=false,lastCheck=0,discipline=null,disciplineError="",disciplineBusy=false,disciplineOffset=0,disciplineSeq=0,disciplineFilter="all";
+  let lastHistoryRefresh=0;const groupOpen=new Map();const preferences=()=>window.SilverPersonalisation?.portalPrefs()||{};
   const valid=()=>!closed&&alive(),display=()=>valid()&&mounted?.isConnected,stop=()=>{clearInterval(timer);timer=null};
   const setAccess=(ok,msg)=>{if(valid())report(ok,msg)};
   function locked(message){
@@ -84,7 +85,7 @@
   }
   async function loadDiscipline(offset=disciplineOffset){
    if(!display()||active!=="disciplinary"||disciplineBusy)return;
-   const seq=++disciplineSeq,epoch=version;disciplineBusy=true;disciplineError="";discipline=null;disciplineOffset=offset;render();
+   const seq=++disciplineSeq,epoch=version;disciplineBusy=true;lastHistoryRefresh=Date.now();disciplineError="";discipline=null;disciplineOffset=offset;render();
    try{
     const result=await call("/functions/v1/staff-disciplinary",token,{action:"history",offset});
     if(!display()||active!=="disciplinary"||epoch!==version||seq!==disciplineSeq)return;
@@ -105,6 +106,7 @@
    for(const [k,label] of [["all","All on this page"],["active","Active"],["inactive","Inactive"],["voided","Voided"],["expired","Expired"]]){const b=button(label,()=>{disciplineFilter=k;render()});b.setAttribute("aria-pressed",String(disciplineFilter===k));filters.append(b)}
    main.append(filters,note(discipline.last_sync?"Latest record sync: "+format(discipline.last_sync):"No records have been synced for your account."));
    const rows=discipline.records.filter(r=>disciplineFilter==="all"||(disciplineFilter==="active"&&r.active)||(disciplineFilter==="inactive"&&!r.active)||(!r.active&&r.terminal_status?.toLowerCase()===disciplineFilter));
+   if(preferences().caseOrder==="oldest")rows.reverse();
    if(!rows.length)main.append(empty("No records on this page","Newly synced disciplinary records will appear here. Older cases are not bulk imported."));
    for(const r of rows){
     const d=el("details","sh-case"),h=el("summary","sh-case-summary");
@@ -126,16 +128,16 @@
    mounted.replaceChildren();
    const layout=el("div","sh-layout"),nav=el("nav","sh-nav"),main=el("div","sh-main");nav.setAttribute("aria-label","Staff Hub sections");
    const identity=el("div","sh-identity");identity.append(el("span","sh-identity-mark","SS"),el("strong","","Staff workspace"),el("p","sh-rank","Verified · "+rank));nav.append(identity);
-   for(const [label,keys] of groups){const group=el("div","sh-nav-group");group.append(el("div","sh-nav-label",label));for(const k of keys){const b=button("",()=>go(k));b.append(el("span","sh-nav-icon",icons[k]),el("span","",tabs[k]));if(k===active)b.setAttribute("aria-current","page");group.append(b)}nav.append(group)}
+   for(const [label,keys] of groups){const collapsible=preferences().staffNav==="collapsible",group=el(collapsible?"details":"div","sh-nav-group");if(collapsible){group.open=keys.includes(active)||groupOpen.get(label)!==false;group.ontoggle=()=>groupOpen.set(label,group.open)}group.append(el(collapsible?"summary":"div","sh-nav-label",label));for(const k of keys){const b=button("",()=>go(k));b.append(el("span","sh-nav-icon",icons[k]),el("span","",tabs[k]));if(k===active)b.setAttribute("aria-current","page");group.append(b)}nav.append(group)}
    nav.append(button("Refresh Discord roles",()=>void run("dashboard"),"sh-refresh"));
    layout.append(nav,main);mounted.append(layout);
    if(active==="overview"){
     const hero=el("div","sh-welcome");const intro=el("div");intro.append(el("h2","","Staff overview"),note("Your assignments, announcements and community staff resources."));hero.append(intro,button("My tasks",()=>go("task"),"primary"));main.append(hero);
     const stats=el("div","sh-stats"),items=data.items;
     for(const [title,n,k] of [["Open tasks",items.filter(i=>i.kind==="task"&&i.status!=="Completed").length,"task"],["Training",items.filter(i=>i.kind==="training"&&i.status!=="Completed").length,"training"],["Meetings",items.filter(i=>i.kind==="meeting").length,"meeting"],["Open requests",data.requests.filter(r=>r.kind==="Staff request"&&["Pending","Under review"].includes(r.status)).length,"requests"]]){
-     const c=button("",()=>go(k),"sh-stat");c.append(el("span","sh-kind-icon",icons[k]),el("strong","",String(n)),el("span","",title));stats.append(c)
+     const c=button("",()=>go(k),"sh-stat");c.dataset.summary=k;c.append(el("span","sh-kind-icon",icons[k]),el("strong","",String(n)),el("span","",title));stats.append(c)
     }main.append(stats);
-    const grid=el("div","sh-overview-grid"),left=el("section","sh-overview-section"),right=el("section","sh-overview-section");
+    const grid=el("div","sh-overview-grid"),left=el("section","sh-overview-section sh-announcement-preview"),right=el("section","sh-overview-section");
     const aHead=el("div","sh-section-title");aHead.append(el("h3","","Latest announcements"),button("View all",()=>go("announcement"),"sh-text-button"));left.append(aHead);
     const announcements=items.filter(i=>i.kind==="announcement").slice(0,3);if(!announcements.length)left.append(empty("No announcements","New staff announcements will appear here."));for(const i of announcements)left.append(resource(i));
     right.append(el("h3","","Your next steps"));for(const [k,v] of [["task","Review your tasks"],["meeting","View meetings"],["training","Open training"],["requests","Submit a staff request"],["disciplinary","View disciplinary history"]]){const b=button("",()=>go(k),"sh-shortcut");b.append(el("span","sh-nav-icon",icons[k]),el("span","",v),el("span","sh-arrow","›"));right.append(b)}grid.append(left,right);main.append(grid);
@@ -153,12 +155,12 @@
    }
   }
   const hide=()=>{stop();version++;disciplineSeq++;discipline=null;disciplineBusy=false;disciplineError="";disciplineOffset=0;disciplineFilter="all";if(mounted){mounted.inert=false;mounted.replaceChildren()}mounted=null;data=null;rank=""};
-  const refreshVisible=()=>{if(display()&&!document.hidden){void run(data?"verify":"dashboard");if(data&&active==="disciplinary")void loadDiscipline()}};
+  const refreshVisible=()=>{if(display()&&!document.hidden){void run(data?"verify":"dashboard");if(data&&active==="disciplinary"&&Date.now()-lastHistoryRefresh>=Number(preferences().historyRefresh||60)*1000)void loadDiscipline()}};
   const visibility=()=>{if(document.hidden&&display()){data=null;rank="";discipline=null;disciplineSeq++;disciplineBusy=false;disciplineError="";version++;mounted.replaceChildren(note("Checking staff access…"));mounted.inert=false;}else refreshVisible();};
   document.addEventListener("visibilitychange",visibility);
   return {
    verify:()=>run("verify"),
-   mount(node){hide();mounted=node;active="overview";node.replaceChildren(note("Verifying your Discord staff role…"));void run("dashboard");timer=setInterval(refreshVisible,60000)},
+   mount(node){hide();mounted=node;active=Object.hasOwn(tabs,preferences().staffLanding)?preferences().staffLanding:"overview";node.replaceChildren(note("Verifying your Discord staff role…"));void run("dashboard");timer=setInterval(refreshVisible,60000)},
    refresh:()=>{void run("dashboard");if(active==="disciplinary")void loadDiscipline()},unmount:hide,
    close(){closed=true;hide();document.removeEventListener("visibilitychange",visibility)}
   };

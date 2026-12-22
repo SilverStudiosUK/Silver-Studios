@@ -63,8 +63,8 @@
   if(!eligible){restore();bar.hidden=true;return}
   bar.hidden=false;
   const personal= (root.dataset.ssTheme&&root.dataset.ssTheme!=="london")||root.dataset.ssContrast==="true"||prefer?.matches===true;
-  const display=!pref.disabled&&!personal;
-  const motion=display&&!pref.motion&&root.dataset.ssMotion!=="true"&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const display=!pref.disabled&&!personal&&root.dataset.ssSeasonal!=="false";
+  const motion=display&&!pref.motion&&root.dataset.ssEffects!=="false"&&root.dataset.ssMotion!=="true"&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const signature=display?JSON.stringify([t,motion]):"";
   if(appliedKey!==signature){
    restore();
@@ -82,9 +82,9 @@
    }
   }
   const info=bar.querySelector(".season-info"),tog=bar.querySelector(".season-toggle"),mo=bar.querySelector(".season-motion");
-  info.textContent=personal?"Seasonal theme available — your appearance preferences take priority.":pref.disabled?"Seasonal appearance disabled on this browser.":(t.greeting||t.name);
-  tog.textContent=pref.disabled?"Enable seasonal styling":"Use regular theme";tog.setAttribute("aria-pressed",String(!pref.disabled));tog.disabled=!!personal;
-  mo.textContent=pref.motion?"Enable effects":"Disable effects";mo.setAttribute("aria-pressed",String(!pref.motion));mo.hidden=t.effect==="none"||!display;
+  info.textContent=personal?"Seasonal theme available — your appearance preferences take priority.":(pref.disabled||root.dataset.ssSeasonal==="false")?"Seasonal appearance disabled on this browser.":(t.greeting||t.name);
+  tog.textContent=(pref.disabled||root.dataset.ssSeasonal==="false")?"Enable seasonal styling":"Use regular theme";tog.setAttribute("aria-pressed",String(!pref.disabled&&root.dataset.ssSeasonal!=="false"));tog.disabled=!!personal||root.dataset.ssSeasonal==="false";
+  mo.textContent=(pref.motion||root.dataset.ssEffects==="false")?"Enable effects":"Disable effects";mo.setAttribute("aria-pressed",String(!pref.motion));mo.hidden=t.effect==="none"||!display;mo.disabled=root.dataset.ssEffects==="false";
  }
  function setPublic(data){
   if(!data||!(data.theme===null||validTheme(data.theme))||!validDate(data.ends_at)||typeof data.server_now!=="string"||!Number.isFinite(Date.parse(data.server_now)))throw Error("Invalid theme response.");
@@ -110,7 +110,7 @@
   const controls=el("div","season-bar-controls");controls.append(tog,mo);bar.append(text,controls);
   const header=scene==="homepage"?document.querySelector(".header"):scene==="members"?document.querySelector(".mp-header"):document.querySelector("header");if(!header)return;header.after(bar);
   prefer.addEventListener("change",apply);window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",apply);
-  new MutationObserver(apply).observe(root,{attributes:true,attributeFilter:["data-ss-theme","data-ss-contrast","data-ss-motion","data-ss-background"]});
+  new MutationObserver(apply).observe(root,{attributes:true,attributeFilter:["data-ss-theme","data-ss-contrast","data-ss-motion","data-ss-background","data-ss-seasonal","data-ss-effects"]});
   new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:["class"]});
   window.addEventListener("storage",e=>{if(e.key===storageKey||e.key===null){readPrefs();apply()}});
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){apply();if(Date.now()-lastFetch>10000)void refresh()}});
