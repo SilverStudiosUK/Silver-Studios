@@ -102,15 +102,15 @@
    const summary=el("div","sh-stats sh-discipline-stats");
    for(const [label,n] of [["Total cases",discipline.total],["Active",discipline.active],["Inactive",discipline.inactive]]){const z=el("div","sh-stat");z.append(el("span","",label),el("strong","",String(n)));summary.append(z)}main.append(summary);
    const filters=el("div","sh-filterbar");
-   for(const [k,label] of [["all","All on this page"],["active","Active"],["inactive","Inactive"]]){const b=button(label,()=>{disciplineFilter=k;render()});b.setAttribute("aria-pressed",String(disciplineFilter===k));filters.append(b)}
+   for(const [k,label] of [["all","All on this page"],["active","Active"],["inactive","Inactive"],["voided","Voided"],["expired","Expired"]]){const b=button(label,()=>{disciplineFilter=k;render()});b.setAttribute("aria-pressed",String(disciplineFilter===k));filters.append(b)}
    main.append(filters,note(discipline.last_sync?"Latest record sync: "+format(discipline.last_sync):"No records have been synced for your account."));
-   const rows=discipline.records.filter(r=>disciplineFilter==="all"||(disciplineFilter==="active"&&r.active)||(disciplineFilter==="inactive"&&!r.active));
-   if(!rows.length)main.append(empty("No records on this page","Records already imported or newly synced will appear here."));
+   const rows=discipline.records.filter(r=>disciplineFilter==="all"||(disciplineFilter==="active"&&r.active)||(disciplineFilter==="inactive"&&!r.active)||(!r.active&&r.terminal_status?.toLowerCase()===disciplineFilter));
+   if(!rows.length)main.append(empty("No records on this page","Newly synced disciplinary records will appear here. Older cases are not bulk imported."));
    for(const r of rows){
     const d=el("details","sh-case"),h=el("summary","sh-case-summary");
     const title=el("div","sh-case-title");title.append(el("span","sh-case-id","Case #"+r.case_id),el("strong","",r.infraction_type));
-    const state=chip(r.active?"Active":r.terminal_status||"Inactive");state.dataset.state=r.active?"active":"inactive";
-    h.append(title,el("span","sh-case-date",format(r.created_at)),state);d.append(h);
+    const state=chip(r.active?"Active":r.terminal_status||"Inactive");state.dataset.state=r.active?"active":r.terminal_status?.toLowerCase()||"inactive";
+    h.append(title,el("span","sh-case-date",format(r.created_at)),state,el("span","sh-case-chevron","›"));d.append(h);
     const content=el("div","sh-case-details");
     content.append(el("p","", "Issued: "+format(r.created_at)),el("p","", "Expiry: "+(r.expires_at?format(r.expires_at):"None recorded")),el("p","", "Issuer Discord ID: "+r.issuer_id));
     if(r.active&&r.expires_at&&new Date(r.expires_at)<=new Date())content.append(note("The expiry date has passed, but SCNX still marks this case active."));
